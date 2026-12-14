@@ -24,3 +24,43 @@ function lavadera_assign_queued_orders(mysqli $db):void{
     }
     lavadera_resequence_queues($db);
 }
+
+function lavadera_normalize_service_mode(?string $mode):string{
+    return strtolower(trim((string)$mode))==='self_service'?'self_service':'staff_service';
+}
+
+function lavadera_service_mode_label(?string $mode):string{
+    return lavadera_normalize_service_mode($mode)==='self_service'?'Self Service':'Staff Service';
+}
+
+function lavadera_sanitize_request(?string $request):?string{
+    $clean=trim((string)$request);
+    if($clean===''){return null;}
+    return mb_substr($clean,0,500);
+}
+
+function lavadera_is_weight_locked(?string $status):bool{
+    $locked=['Washing Done','Done Washing','Drying','Ready for Pickup','Out for Delivery','Completed','Cancelled'];
+    return in_array((string)$status,$locked,true);
+}
+
+function lavadera_update_order_weight(mysqli $db,int $orderId,float $weightLoad):bool{
+    if($orderId<=0||$weightLoad<=0){return false;}
+    $s=$db->prepare('SELECT order_status FROM laundry_orders WHERE order_id=? LIMIT 1');
+    $s->bind_param('i',$orderId);
+    $s->execute();
+    $row=$s->get_result()->fetch_assoc();
+    if(!$row||lavadera_is_weight_locked((string)($row['order_status']??''))){return false;}
+    $u=$db->prepare('UPDATE laundry_orders SET weight_load=? WHERE order_id=?');
+    $u->bind_param('di',$weightLoad,$orderId);
+    return $u->execute();
+}
+
+function lavadera_save_order_feedback(mysqli $db,int $orderId,int $userId,int $rating,?string $comment):bool{
+    if($orderId<=0||$userId<=0||$rating<1||$rating>5){return false;}
+    $cleanComment=trim((string)$comment);
+    $commentVal=$cleanComment!==''?mb_substr($cleanComment,0,300):null;
+    $s=$db->prepare("UPDATE laundry_orders SET feedback_rating=?,feedback_comment=?,feedback_at=NOW() WHERE order_id=? AND user_id=? AND order_status='Completed' AND feedback_rating IS NULL");
+    $s->bind_param('isii',$rating,$commentVal,$orderId,$userId);
+    return $s->execute()&&$s->affected_rows>0;
+}

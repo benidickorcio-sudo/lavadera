@@ -32,9 +32,6 @@
                                 <input type="hidden" name="status" value="<?= $machine['status']==='Available'?'In Use':'Available' ?>" data-cycle-target-status>
                                 <button type="submit" class="machine-cycle-test-button <?= $machine['status']==='Available'?'is-start':'is-end' ?>" data-cycle-test-button <?= in_array($machine['status'], ['Available','In Use'], true)?'':'hidden' ?>><?= $machine['status']==='Available'?'Start cycle':'End cycle' ?></button>
                             </form>
-                            <!-- Temporarily hidden until IoT sensors are connected.
-                            <p class="machine-sensor-connection" data-sensor-connection>Sensor: checking…</p>
-                            -->
                             <div class="machine-cycle-alert<?= !empty($machine['cycle_finished_at']) ? ' is-finished' : '' ?>" role="status">
                                 <p data-cycle-message><?= !empty($machine['cycle_finished_at']) ? 'Cycle may have finished — check the machine.' : 'Cycle completion alerts appear here.' ?></p>
                                 <form method="post" action="<?= admin_url('machines/cycle/acknowledge') ?>"><?= admin_csrf() ?><input type="hidden" name="machine_id" value="<?= (int)$machine['machine_id'] ?>"><button type="submit" data-cycle-ack <?= empty($machine['cycle_finished_at']) ? 'disabled' : '' ?>>Acknowledge alert</button></form>
@@ -83,7 +80,6 @@
                     <button class="settings-save-button" type="submit">Save Shop Settings</button>
                 </form>
             </section>
-
         <?php endif ?>
         <?php if ($section === 'customers' && isset($rows)): ?>
             <?php if ($message = session()->getFlashdata('message')): ?>
@@ -110,9 +106,9 @@
                                 <div class="service-actions">
                                     <button class="service-action edit-customer" type="button"
                                         data-id="<?= (int)$customer['user_id'] ?>"
-                                        data-name="<?= admin_e($customer['full_name'], 'attr') ?>"
-                                        data-email="<?= admin_e($customer['email'], 'attr') ?>"
-                                        data-phone="<?= admin_e($customer['phone'] ?? '', 'attr') ?>"
+                                        data-name="<?= admin_e($customer['full_name']) ?>"
+                                        data-email="<?= admin_e($customer['email']) ?>"
+                                        data-phone="<?= admin_e($customer['phone'] ?? '') ?>"
                                         data-active="<?= $custActive ? '1' : '0' ?>">✎ Edit</button>
                                     <form method="post" action="<?= admin_url('customers/delete') ?>" onsubmit="return confirm('Delete this customer account? If they have order history, it will be deactivated instead.')">
                                         <?= admin_csrf() ?>
@@ -199,8 +195,8 @@
                 <?php if ($rows === []): ?><tr><td colspan="7" class="empty-row">No services have been added yet.</td></tr><?php endif ?>
                 <?php foreach ($rows as $service): $active=(int)$service['is_active']===1; $unit=['per_kg'=>'Per Kg','per_5kg'=>'Per 5kg','per_7kg'=>'Per 7kg'][$service['pricing_unit']] ?? admin_e($service['pricing_unit']); ?>
                     <tr><td><div class="service-name-cell"><span class="service-icon" aria-hidden="true">♧</span><strong><?= admin_e($service['service_name']) ?></strong></div></td><td><?= admin_e($service['description'] ?? '') ?></td><td class="service-price">₱<?= number_format((float)$service['price'],2) ?></td><td><span class="pricing-unit-pill"><?= admin_e($unit) ?></span></td><td><?= !empty($service['estimated_time_minutes']) ? (int)$service['estimated_time_minutes'] . ' min' : '—' ?></td><td><span class="customer-status <?= $active?'is-active':'is-inactive' ?>"><i></i><?= $active?'Active':'Inactive' ?></span></td><td><div class="service-actions">
-                        <button class="service-action edit-service" type="button" data-id="<?= (int)$service['service_id'] ?>" data-name="<?= admin_e($service['service_name'],'attr') ?>" data-category="<?= admin_e($service['laundry_category'] ?? '', 'attr') ?>" data-description="<?= admin_e($service['description'] ?? '', 'attr') ?>" data-price="<?= admin_e((string)$service['price'],'attr') ?>" data-unit="<?= admin_e($service['pricing_unit'],'attr') ?>" data-active="<?= $active?'1':'0' ?>" data-estimated="<?= admin_e((string)($service['estimated_time_minutes'] ?? ''),'attr') ?>" aria-label="Edit <?= admin_e($service['service_name'],'attr') ?>">✎ Edit</button>
-                        <form method="post" action="<?= admin_url('services/delete') ?>" onsubmit="return confirm('Delete this service? If it has order history, it will be disabled instead.')"><?= admin_csrf() ?><input type="hidden" name="service_id" value="<?= (int)$service['service_id'] ?>"><button class="service-action delete-service" type="submit" aria-label="Delete <?= admin_e($service['service_name'],'attr') ?>" title="Delete service"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg><span>Delete</span></button></form>
+                        <button class="service-action edit-service" type="button" data-id="<?= (int)$service['service_id'] ?>" data-name="<?= admin_e($service['service_name']) ?>" data-category="<?= admin_e($service['laundry_category'] ?? '') ?>" data-description="<?= admin_e($service['description'] ?? '') ?>" data-price="<?= admin_e((string)$service['price']) ?>" data-unit="<?= admin_e($service['pricing_unit']) ?>" data-active="<?= $active?'1':'0' ?>" data-estimated="<?= admin_e((string)($service['estimated_time_minutes'] ?? '')) ?>" aria-label="Edit <?= admin_e($service['service_name']) ?>">✎ Edit</button>
+                        <form method="post" action="<?= admin_url('services/delete') ?>" onsubmit="return confirm('Delete this service? If it has order history, it will be disabled instead.')"><?= admin_csrf() ?><input type="hidden" name="service_id" value="<?= (int)$service['service_id'] ?>"><button class="service-action delete-service" type="submit" aria-label="Delete <?= admin_e($service['service_name']) ?>" title="Delete service"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg><span>Delete</span></button></form>
                     </div></td></tr>
                 <?php endforeach ?>
                 </tbody></table></div></section>
@@ -213,27 +209,229 @@
             <section class="addon-section-toolbar" aria-label="Add-on management"><div class="addon-toolbar-copy"><p class="eyebrow">OPTIONAL EXTRAS</p><h2>Service Add-ons</h2><p>Manage optional charges available during booking.</p></div><button class="add-service-button" type="button" id="addAddonButton"><span aria-hidden="true">＋</span> Add Add-on</button></section>
             <section class="admin-card table-card services-table-card addon-table-card"><div class="table-responsive"><table class="table admin-table services-table mb-0"><thead><tr><th>Add-on</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>
                 <?php if (empty($addons)): ?><tr><td colspan="4" class="empty-row">No add-ons have been added yet.</td></tr><?php endif ?>
-                <?php foreach (($addons ?? []) as $addon): $addonActive=(int)$addon['is_active']===1; ?><tr><td><strong><?= admin_e($addon['addon_name']) ?></strong></td><td class="service-price">₱<?= number_format((float)$addon['price'],2) ?></td><td><span class="customer-status <?= $addonActive?'is-active':'is-inactive' ?>"><i></i><?= $addonActive?'Active':'Inactive' ?></span></td><td><div class="service-actions"><button class="service-action edit-addon" type="button" data-id="<?= (int)$addon['addon_id'] ?>" data-name="<?= admin_e($addon['addon_name'],'attr') ?>" data-price="<?= admin_e((string)$addon['price'],'attr') ?>" data-active="<?= $addonActive?'1':'0' ?>"><span aria-hidden="true">✎</span> Edit</button><form method="post" action="<?= admin_url('addons/delete') ?>" onsubmit="return confirm('Delete this add-on?')"><?= admin_csrf() ?><input type="hidden" name="addon_id" value="<?= (int)$addon['addon_id'] ?>"><button class="service-action delete-service" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg><span>Delete</span></button></form></div></td></tr><?php endforeach ?>
+                <?php foreach (($addons ?? []) as $addon): $addonActive=(int)$addon['is_active']===1; ?><tr><td><strong><?= admin_e($addon['addon_name']) ?></strong></td><td class="service-price">₱<?= number_format((float)$addon['price'],2) ?></td><td><span class="customer-status <?= $addonActive?'is-active':'is-inactive' ?>"><i></i><?= $addonActive?'Active':'Inactive' ?></span></td><td><div class="service-actions"><button class="service-action edit-addon" type="button" data-id="<?= (int)$addon['addon_id'] ?>" data-name="<?= admin_e($addon['addon_name']) ?>" data-price="<?= admin_e((string)$addon['price']) ?>" data-active="<?= $addonActive?'1':'0' ?>"><span aria-hidden="true">✎</span> Edit</button><form method="post" action="<?= admin_url('addons/delete') ?>" onsubmit="return confirm('Delete this add-on?')"><?= admin_csrf() ?><input type="hidden" name="addon_id" value="<?= (int)$addon['addon_id'] ?>"><button class="service-action delete-service" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg><span>Delete</span></button></form></div></td></tr><?php endforeach ?>
             </tbody></table></div></section>
             <dialog class="customer-edit-dialog service-edit-dialog" id="addonDialog"><form method="post" action="<?= admin_url('addons/save') ?>" class="customer-edit-form"><?= admin_csrf() ?><input type="hidden" name="addon_id" id="addonId"><div class="customer-dialog-heading"><div><p class="eyebrow">SERVICE CATALOG</p><h2 id="addonDialogTitle">Add Add-on</h2></div><button class="dialog-close" type="button" id="closeAddonDialog" aria-label="Close">×</button></div><label>Add-on name<input class="form-control" id="addonName" name="addon_name" maxlength="100" required></label><label>Price<input class="form-control" id="addonPrice" type="number" name="price" min="0" step="0.01" required></label><label class="service-active-check"><input type="checkbox" id="addonActive" name="is_active" value="1" checked> Active and available to customers</label><div class="customer-dialog-actions"><button class="customer-action" type="button" id="cancelAddonDialog">Cancel</button><button class="customer-action edit-customer" id="saveAddonButton" type="submit">Save add-on</button></div></form></dialog>
         <?php elseif ($section==='orders' && isset($orders)): ?>
             <?php if ($message=session()->getFlashdata('message')): ?><div class="alert alert-info alert-dismissible fade show admin-alert" role="status"><?=admin_e($message)?><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button></div><?php endif ?>
             <section class="admin-card table-card"><div class="table-card-heading"><div><h2>Laundry Bookings &amp; Tracking</h2><p class="page-subtitle mb-0">Weigh each arrival, confirm its price, then move it through the service stages.</p></div></div>
-                <div class="table-responsive"><table class="table admin-table mb-0 admin-order-workflow-table"><thead><tr><th>Booking</th><th>Status</th><th>Service &amp; add-ons</th><th>Pickup / delivery</th><th>Machines / queue</th><th>Weight (kg)</th><th>Price update</th><th>Processing stage</th></tr></thead><tbody>
+                <div class="table-responsive"><table class="table admin-table align-middle mb-0 admin-order-workflow-table"><thead><tr><th>Booking</th><th>Status</th><th>Service &amp; add-ons</th><th>Pickup / delivery</th><th>Machines / queue</th><th>Weight (kg)</th><th>Price update</th><th>Processing stage</th></tr></thead><tbody>
                     <?php if($orders===[]): ?><tr><td colspan="8" class="empty-row">No customer bookings yet.</td></tr><?php endif ?>
-                    <?php foreach($orders as $row): $orderId=(int)$row['order_id'];$current=(string)$row['order_status'];$ready=$row['delivery_method']==='Delivery'?'Ready for Delivery':'Ready for Pickup';$nextOptions=match($current){'Confirmed'=>(int)$row['needs_washer']===1?['Washing']:['Drying'],'Washing'=>(int)$row['needs_dryer']===1?['Drying']:((int)$row['needs_folding']===1?['Folding']:[$ready]),'Drying'=>(int)$row['needs_folding']===1?['Folding']:[$ready],'Folding'=>[$ready],'Ready for Pickup','Ready for Delivery'=>['Completed'],default=>[]};$nextStage=$nextOptions[0]??null;$nextButtonLabel=match($nextStage){'Washing'=>'Done washing','Drying'=>'Done drying','Folding'=>'Done folding','Ready for Pickup','Ready for Delivery'=>'Done','Completed'=>'Done',default=>''};$canCancel=!in_array($current,['Cancelled','Completed'],true);$statusClass=match(strtolower($current)){'pending'=>'is-pending','confirmed'=>'is-confirmed','washing','drying','folding','waiting for dryer'=>'is-processing','ready for pickup','ready for delivery'=>'is-ready','completed'=>'is-completed','cancelled'=>'is-cancelled',default=>'is-unknown'};$divisor=match($row['pricing_unit']){'per_5kg'=>5,'per_7kg'=>7,default=>1}; ?>
-                        <tr>
-                            <td><strong><?=admin_e($row['tracking_no'])?></strong><small class="d-block"><?=admin_e($row['full_name']??'Customer')?></small><small class="d-block"><?=admin_e(date('M j, Y g:i A',strtotime($row['created_at'])))?></small></td>
-                            <td><span class="status-pill <?=$statusClass?>"><?=admin_e($current)?></span></td>
-                            <td><strong><?=admin_e($row['service_name'] ?? 'Service')?></strong></td>
-                            <td><?=admin_e($row['delivery_method'] ?? 'Pickup')?></td>
-                            <td><?=admin_e($row['queue_lane'] ?? '—')?></td>
-                            <td><?= $row['weight_load'] !== null ? admin_e((string)$row['weight_load']) : '—' ?></td>
-                            <td><?= $row['total_price'] !== null ? '₱'.number_format((float)$row['total_price'],2) : 'Pending' ?></td>
-                            <td><?=admin_e($current)?></td>
+                    <?php foreach($orders as $row):
+                        $orderId=(int)$row['order_id'];
+                        $current=(string)$row['order_status'];
+                        $isClosed=in_array($current,['Completed','Cancelled'],true);
+                        $ready=$row['delivery_method']==='Delivery'?'Ready for Delivery':'Ready for Pickup';
+                        $nextOptions=match($current){
+                            'Confirmed'=>(int)$row['needs_washer']===1?['Washing']:['Drying'],
+                            'Washing'=>(int)$row['needs_dryer']===1?['Drying']:((int)$row['needs_folding']===1?['Folding']:[$ready]),
+                            'Drying'=>(int)$row['needs_folding']===1?['Folding']:[$ready],
+                            'Folding'=>[$ready],
+                            'Ready for Pickup','Ready for Delivery'=>['Completed'],
+                            default=>[]
+                        };
+                        $nextStage=$nextOptions[0]??null;
+                        $nextButtonLabel=match($nextStage){
+                            'Washing'=>'Done washing',
+                            'Drying'=>'Done drying',
+                            'Folding'=>'Done folding',
+                            'Ready for Pickup','Ready for Delivery'=>'Done',
+                            'Completed'=>'Done',
+                            default=>'Done'
+                        };
+                        $canCancel=!$isClosed;
+                        $canConfirmWeight=in_array($current,['Pending','Confirmed'],true);
+                        $statusClass=match(strtolower($current)){
+                            'pending'=>'is-pending',
+                            'confirmed'=>'is-confirmed',
+                            'washing','drying','folding','waiting for dryer'=>'is-processing',
+                            'ready for pickup','ready for delivery'=>'is-ready',
+                            'completed'=>'is-completed',
+                            'cancelled'=>'is-cancelled',
+                            default=>'is-unknown'
+                        };
+                        $divisor=match($row['pricing_unit']){'per_5kg'=>5,'per_7kg'=>7,default=>1};
+                        $unitPrice=(float)($row['service_price']??0);
+                        $addonTotal=(float)($row['addon_total']??0);
+                        $estTotal=$row['weight_load']!==null ? round((($divisor>1 ? ceil((float)$row['weight_load']/$divisor)*$unitPrice : (float)$row['weight_load']*$unitPrice)+$addonTotal),2) : null;
+                        $priceConfirmed=$row['total_price'] !== null;
+                        $initialPriceSub=$priceConfirmed ? 'Confirmed' : 'Pending';
+
+                        $addonItems=[];
+                        if (!empty($row['addons']) && is_array($row['addons'])) {
+                            foreach ($row['addons'] as $ad) {
+                                $adName = trim((string)($ad['addon_name'] ?? ''));
+                                $adPrice = isset($ad['price']) ? (float)$ad['price'] : (isset($ad['addon_price']) ? (float)$ad['addon_price'] : null);
+                                if ($adName !== '') {
+                                    $addonItems[] = $adPrice !== null ? $adName . ' (₱' . number_format($adPrice, 2) . ')' : $adName;
+                                }
+                            }
+                        } elseif (!empty($row['addon_names'])) {
+                            $namesList = array_filter(array_map('trim', explode(',', (string)$row['addon_names'])));
+                            $pricesList = !empty($row['addon_prices']) ? array_map('trim', explode(',', (string)$row['addon_prices'])) : [];
+                            foreach ($namesList as $idx => $n) {
+                                if (isset($pricesList[$idx]) && $pricesList[$idx] !== '' && is_numeric($pricesList[$idx])) {
+                                    $addonItems[] = $n . ' (₱' . number_format((float)$pricesList[$idx], 2) . ')';
+                                } else {
+                                    $addonItems[] = $n;
+                                }
+                            }
+                        }
+                        if ($addonItems === [] && $addonTotal > 0) {
+                            $addonItems[] = 'Add-ons (₱' . number_format($addonTotal, 2) . ')';
+                        }
+                    ?>
+                        <tr data-unit-price="<?=admin_e((string)$unitPrice)?>" data-divisor="<?=$divisor?>" data-addon-total="<?=admin_e((string)$addonTotal)?>" data-price-confirmed="<?=$priceConfirmed ? '1' : '0'?>" data-default-sub="<?=admin_e($initialPriceSub)?>">
+                            <td class="text-nowrap">
+                                <strong><?=admin_e($row['tracking_no'])?></strong>
+                                <small class="d-block"><?=admin_e($row['full_name']??'Customer')?></small>
+                                <small class="d-block text-muted"><?=admin_e(date('M j, Y g:i A',strtotime($row['created_at'])))?></small>
+                            </td>
+                            <td class="text-nowrap"><span class="status-pill <?=$statusClass?>"><?=admin_e($current)?></span></td>
+                            <td>
+                                <strong><?=admin_e($row['service_name'] ?? 'Service')?></strong>
+                                <small class="d-block text-muted">Rate: ₱<?=number_format($unitPrice, 2)?> <?= $divisor > 1 ? '/ '.$divisor.'kg' : '/ kg' ?></small>
+                                <?php foreach ($addonItems as $addonLine): ?>
+                                    <small class="d-block text-muted">+ <?=admin_e($addonLine)?></small>
+                                <?php endforeach ?>
+                            </td>
+                            <td>
+                                <span class="d-block"><?=admin_e($row['delivery_method'] ?? 'Pickup')?></span>
+                                <small class="d-block"><?=admin_e($row['payment_method'] ?? 'Cash')?></small>
+                                <?php if (($row['delivery_method'] ?? '') === 'Delivery' && !empty($row['delivery_address'])): ?><small class="d-block text-muted"><?=admin_e($row['delivery_address'])?></small><?php endif ?>
+                            </td>
+                            <td class="text-nowrap">
+                                <?php if (!empty($row['washer_name'])): ?><small class="d-block">Washer: <?=admin_e($row['washer_name'])?></small><?php endif ?>
+                                <?php if (!empty($row['dryer_name'])): ?><small class="d-block">Dryer: <?=admin_e($row['dryer_name'])?></small><?php endif ?>
+                                <?php if (!empty($row['queue_lane'])): ?><small class="d-block text-muted">Queue: <?=admin_e($row['queue_lane'])?><?= !empty($row['queue_position']) ? ' #'.(int)$row['queue_position'] : '' ?></small><?php endif ?>
+                                <?php if (empty($row['washer_name']) && empty($row['dryer_name']) && empty($row['queue_lane'])): ?>—<?php endif ?>
+                            </td>
+                            <td class="text-nowrap">
+                                <?php if ($canConfirmWeight): ?>
+                                    <form method="post" action="<?=admin_url('orders/workflow')?>" class="d-inline-flex align-items-center gap-1">
+                                        <?=admin_csrf()?>
+                                        <input type="hidden" name="order_id" value="<?=$orderId?>">
+                                        <input type="hidden" name="workflow_action" value="confirm-weight">
+                                        <input type="number" name="weight_load" step="0.01" min="0.01" max="1000" class="form-control form-control-sm order-weight-input" style="width: 82px;" value="<?=admin_e((string)($row['weight_load'] ?? ''))?>" placeholder="kg" required>
+                                        <button type="submit" class="btn btn-sm btn-primary text-nowrap">Done</button>
+                                    </form>
+                                <?php else: ?>
+                                    <?= $row['weight_load'] !== null ? admin_e(number_format((float)$row['weight_load'], 2)) . ' kg' : '—' ?>
+                                <?php endif ?>
+                            </td>
+                            <td class="text-nowrap order-price-cell">
+                                <?php if ($priceConfirmed): ?>
+                                    <span class="fw-semibold order-price-amount">₱<?=number_format((float)$row['total_price'], 2)?></span>
+                                    <small class="d-block text-muted order-price-sub">Confirmed</small>
+                                <?php elseif ($estTotal !== null): ?>
+                                    <span class="fw-semibold order-price-amount">₱<?=number_format($estTotal, 2)?></span>
+                                    <small class="d-block text-muted order-price-sub">Pending</small>
+                                <?php else: ?>
+                                    <span class="fw-semibold text-muted order-price-amount">Pending</span>
+                                    <small class="d-block text-muted order-price-sub d-none"></small>
+                                <?php endif ?>
+                                <small class="d-block text-muted order-price-formula d-none"></small>
+                            </td>
+                            <td class="text-nowrap">
+                                <?php if ($isClosed): ?>
+                                    <span class="text-muted">Order closed.</span>
+                                <?php else: ?>
+                                    <div class="d-inline-flex align-items-center gap-1 flex-wrap">
+                                        <?php if ($nextStage !== null && $row['total_price'] !== null): ?>
+                                            <form method="post" action="<?=admin_url('orders/workflow')?>" class="m-0">
+                                                <?=admin_csrf()?>
+                                                <input type="hidden" name="order_id" value="<?=$orderId?>">
+                                                <input type="hidden" name="workflow_action" value="advance-stage">
+                                                <input type="hidden" name="order_status" value="<?=admin_e($nextStage)?>">
+                                                <button type="submit" class="btn btn-sm btn-success text-nowrap"><?=admin_e($nextButtonLabel)?></button>
+                                            </form>
+                                        <?php elseif ($current === 'Pending'): ?>
+                                            <small class="text-muted me-1">Confirm weight first</small>
+                                        <?php endif ?>
+
+                                        <?php if ($canCancel): ?>
+                                            <form method="post" action="<?=admin_url('orders/workflow')?>" class="m-0" onsubmit="return confirm('Cancel this order?')">
+                                                <?=admin_csrf()?>
+                                                <input type="hidden" name="order_id" value="<?=$orderId?>">
+                                                <input type="hidden" name="workflow_action" value="advance-stage">
+                                                <input type="hidden" name="order_status" value="Cancelled">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">Cancel</button>
+                                            </form>
+                                        <?php endif ?>
+                                    </div>
+                                <?php endif ?>
+                            </td>
                         </tr>
                     <?php endforeach ?>
                 </tbody></table></div>
             </section>
+            <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const pesoFmt = new Intl.NumberFormat('en-PH', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+
+                document.querySelectorAll('.admin-order-workflow-table .order-weight-input').forEach(function (input) {
+                    const row = input.closest('tr');
+                    if (!row) return;
+
+                    const unitPrice = parseFloat(row.dataset.unitPrice || '0') || 0;
+                    const divisor = parseInt(row.dataset.divisor || '1', 10) || 1;
+                    const addonTotal = parseFloat(row.dataset.addonTotal || '0') || 0;
+                    const isConfirmed = row.dataset.priceConfirmed === '1';
+                    const defaultSub = row.dataset.defaultSub || 'Pending';
+
+                    const amountEl = row.querySelector('.order-price-amount');
+                    const subEl = row.querySelector('.order-price-sub');
+                    const formulaEl = row.querySelector('.order-price-formula');
+                    const initialAmountHtml = amountEl ? amountEl.innerHTML : '';
+                    const initialAmountClass = amountEl ? amountEl.className : 'fw-semibold order-price-amount';
+                    const initialSubText = subEl ? subEl.textContent : '';
+
+                    function computeLivePrice() {
+                        if (!amountEl) return;
+                        const raw = input.value.trim();
+                        if (raw === '') {
+                            amountEl.className = initialAmountClass;
+                            amountEl.innerHTML = initialAmountHtml;
+                            if (subEl) {
+                                subEl.textContent = initialSubText;
+                                subEl.classList.toggle('d-none', initialSubText === '');
+                            }
+                            if (formulaEl) {
+                                formulaEl.textContent = '';
+                                formulaEl.classList.add('d-none');
+                            }
+                            return;
+                        }
+
+                        const kg = parseFloat(raw);
+                        if (!Number.isFinite(kg) || kg <= 0) {
+                            return;
+                        }
+
+                        const baseUnits = divisor > 1 ? Math.ceil(kg / divisor) : kg;
+                        const serviceSubtotal = Math.round(baseUnits * unitPrice * 100) / 100;
+                        const total = Math.round((serviceSubtotal + addonTotal) * 100) / 100;
+
+                        amountEl.className = 'fw-semibold order-price-amount';
+                        amountEl.textContent = '₱' + pesoFmt.format(total);
+
+                        if (subEl) {
+                            subEl.textContent = isConfirmed ? 'Confirmed (Preview)' : (defaultSub || 'Pending');
+                            subEl.classList.remove('d-none');
+                        }
+                        if (formulaEl) {
+                            formulaEl.textContent = 'Svc ₱' + pesoFmt.format(serviceSubtotal) + ' + Add-ons ₱' + pesoFmt.format(addonTotal);
+                            formulaEl.classList.remove('d-none');
+                        }
+                    }
+
+                    input.addEventListener('input', computeLivePrice);
+                    input.addEventListener('change', computeLivePrice);
+                });
+            });
+            </script>
         <?php endif ?>
 </main>
