@@ -52,7 +52,7 @@ function money(value){return `₱${Number(value||0).toFixed(2)}`;}
 function renderServices(){
     servicesContainer.replaceChildren();
     if(!services.length){servicesContainer.innerHTML='<p class="text-body-secondary">No services are available right now.</p>';return;}
-    services.forEach(service=>{const button=document.createElement('button');button.type='button';button.className='booking-service-card';button.dataset.serviceId=service.service_id;button.setAttribute('aria-pressed','false');const unit={per_kg:'per kg',per_5kg:'per 5 kg',per_7kg:'per 7 kg'}[service.pricing_unit]||service.pricing_unit;const duration=Number(service.estimated_time_minutes)>0?`<span class="booking-service-description">Estimated service time: ${Number(service.estimated_time_minutes)} minutes</span>`:'';button.innerHTML=`<span class="booking-service-check" aria-hidden="true"></span><strong>${escapeHtml(service.service_name)}</strong><span class="booking-service-description">${escapeHtml(service.description||'')}</span>${duration}<span class="booking-service-price">${money(service.price)} <small>${escapeHtml(unit)}</small></span>`;const pricingUnit = service.pricing_unit||'per kg'; let ratePerKg; if(pricingUnit=== 'per kg'){ ratePerKg = service.price; } else if(pricingUnit.includes('per 5')){ ratePerKg = service.price / 5; } else if(pricingUnit.includes('per 7')){ ratePerKg = service.price / 7; } else { ratePerKg = service.price; } servicePrices[String(service.service_id)] = { price: service.price, unit: service.pricing_unit, rate_per_kg: ratePerKg };servicesContainer.append(button);}
+    services.forEach(service=>{const button=document.createElement('button');button.type='button';button.className='booking-service-card';button.dataset.serviceId=service.service_id;button.setAttribute('aria-pressed','false');const unit={per_kg:'per kg',per_5kg:'per 5 kg',per_7kg:'per 7 kg'}[service.pricing_unit]||service.pricing_unit;const duration=Number(service.estimated_time_minutes)>0?`<span class="booking-service-description">Estimated service time: ${Number(service.estimated_time_minutes)} minutes</span>`:'';button.innerHTML=`<span class="booking-service-check" aria-hidden="true"></span><strong>${escapeHtml(service.service_name)}</strong><span class="booking-service-description">${escapeHtml(service.description||'')}</span>${duration}<span class="booking-service-price">${money(service.price)} <small>${escapeHtml(unit)}</small></span>`;const pricingUnit = service.pricing_unit||'per kg'; let ratePerKg; if(pricingUnit=== 'per kg'){ ratePerKg = service.price; } else if(pricingUnit.includes('per 5')){ ratePerKg = service.price / 5; } else if(pricingUnit.includes('per 7')){ ratePerKg = service.price / 7; } else { ratePerKg = service.price; } servicePrices[String(service.service_id)] = { price: service.price, unit: service.pricing_unit, rate_per_kg: ratePerKg };servicesContainer.append(button);});
 }
 function renderAddons(){
     addonsContainer.replaceChildren();
@@ -61,7 +61,7 @@ function renderAddons(){
 }
 function selectedService(){return services.find(service=>String(service.service_id)===selectedServiceId);}
 function selectedAddons(){const ids=new Set([...addonsContainer.querySelectorAll('input:checked')].map(input=>Number(input.value)));return addons.filter(addon=>ids.has(Number(addon.addon_id)));}
-function computeServicePrice(){const service=selectedService();if(!service||!servicePrices[String(service.service_id)]){bookingReview.innerHTML='<p class="text-danger">Service price could not be computed.</p>';return 0;}const weightInput=document.querySelector('#sched-weight');const weight=parseFloat(weightInput?.value||'0')||0;const rate=servicePrices[String(service.service_id)].rate_per_kg;const basePrice=Number(rate*weight).toFixed(2);const addons=selectedAddons();let addonTotal=0;addons.forEach(a=>{addonTotal+=Number(a.price);});const total=Number(basePrice)+addonTotal;bookingReview.innerHTML=`<p><strong>Base Price (${service.service_name}):</strong> ₱${basePrice} (${weight} kg × ₱${rate}/kg)</p>${addons.length?`<p><strong>Add-ons:</strong> ₱${addonTotal.toFixed(2)}</p>`:''}${total>0?`<p><strong>Total:</strong> ₱${total.toFixed(2)}</p>`:''};`;return total;}
+function computeServicePrice(){const service=selectedService();if(!service||!servicePrices[String(service.service_id)]){bookingReview.innerHTML='<p class="text-danger">Service price could not be computed.</p>';return 0;}const weightInput=document.querySelector('#sched-weight');const weight=parseFloat(weightInput?.value||'0')||0;const rate=servicePrices[String(service.service_id)].rate_per_kg;const basePrice=Number(rate*weight).toFixed(2);const addons=selectedAddons();let addonTotal=0;addons.forEach(a=>{addonTotal+=Number(a.price);});const total=Number(basePrice)+addonTotal;bookingReview.innerHTML=`<p><strong>Base Price (${service.service_name}):</strong> ₱${basePrice} (${weight} kg × ₱${rate}/kg)</p>${addons.length?`<p><strong>Add-ons:</strong> ₱${addonTotal.toFixed(2)}</p>`:''}${total>0?`<p><strong>Total:</strong> ₱${total.toFixed(2)}</p>`:''}`;return total;}
 function requirements(service){const name=String(service?.service_name||'').toLowerCase();return {washer:name.includes('wash'),dryer:name.includes('dry'),folding:name.includes('fold')};
 }
 
@@ -96,7 +96,7 @@ bookingForm.addEventListener('submit',async event=>{
     catch(error){bookingResult.textContent=error.message||'Your booking could not be placed. Please try again.';bookingResult.classList.add('is-error');}
     finally{submitButton.disabled=false;}
 });
-bookingModalElement.addEventListener('hidden.bs.modal',()=>{bookingForm.reset();selectedServiceId='';servicesContainer.querySelectorAll('.booking-service-card').forEach(card=>{card.classList.remove('is-selected');card.setAttribute('aria-pressed','false');});deliveryAddressField.hidden=true;deliveryParts.forEach(field=>{if(field)field.required=false;});setStep(1);
+bookingModalElement.addEventListener('hidden.bs.modal',()=>{bookingForm.reset();selectedServiceId='';servicesContainer.querySelectorAll('.booking-service-card').forEach(card=>{card.classList.remove('is-selected');card.setAttribute('aria-pressed','false');});deliveryAddressField.hidden=true;deliveryParts.forEach(field=>{if(field)field.required=false;});setStep(1);});
 
 // Custom time picker logic
 const timePickerTrigger = document.querySelector('#time-picker-trigger');
@@ -142,7 +142,7 @@ function populateAMPMSelect() {
         const option = document.createElement('div');
         option.className = 'time-option ' + (index === 0 ? 'is-selected' : '');
         option.textContent = ampm;
-        option.dataset-value = ampm;
+        option.dataset.value = ampm;
         option.addEventListener('click', () => selectTimeComponent('ampm', ampm));
         ampmSelect.appendChild(option);
     });
