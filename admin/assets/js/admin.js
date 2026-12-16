@@ -1,5 +1,24 @@
 // assets/js/admin.js
 document.addEventListener("DOMContentLoaded", function () {
+    const confirmDialog = document.getElementById('changeConfirmDialog');
+    const confirmMessage = document.getElementById('changeConfirmMessage');
+    let pendingForm = null;
+    document.querySelectorAll('form[data-confirm]').forEach(form => form.addEventListener('submit', event => {
+        if (form.dataset.confirmed === '1') { delete form.dataset.confirmed; return; }
+        event.preventDefault();
+        pendingForm = form;
+        if (confirmMessage) confirmMessage.textContent = form.dataset.confirm || 'Apply this change?';
+        confirmDialog?.showModal();
+    }));
+    document.getElementById('confirmChangeButton')?.addEventListener('click', event => {
+        event.preventDefault();
+        if (!pendingForm) return;
+        const form = pendingForm;
+        pendingForm = null;
+        confirmDialog?.close();
+        form.dataset.confirmed = '1';
+        form.requestSubmit();
+    });
     // Sidebar toggle para sa mobile view
     const sidebarToggle = document.getElementById('sidebarToggle');
     const sidebarNav = document.getElementById('sidebarNav');

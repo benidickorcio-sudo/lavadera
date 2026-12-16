@@ -16,7 +16,16 @@
     periodSelect?.addEventListener('change', () => { const url = new URL(window.location.href); url.searchParams.set('period', periodSelect.value); window.location.assign(url.toString()); });
     reportPeriod?.addEventListener('change', () => { const url = new URL(window.location.href); url.searchParams.set('period', reportPeriod.value); window.location.assign(url.toString()); });
     if (machineDialog) {
-        document.querySelector('#addMachineButton').addEventListener('click', () => machineDialog.showModal());
+        const machineForm = machineDialog.querySelector('form');
+        const machineId = document.querySelector('#machineId');
+        const machineName = document.querySelector('#machineName');
+        const machineStatus = document.querySelector('#machineInitialStatus');
+        const machineTitle = document.querySelector('#machineDialogTitle');
+        document.querySelector('#addMachineButton')?.addEventListener('click', () => { machineForm.reset(); machineId.value=''; machineTitle.textContent='Add New Washer / Dryer'; machineDialog.showModal(); });
+        document.addEventListener('click', event => {
+            const button=event.target.closest('.edit-machine'); if(!button)return;
+            machineId.value=button.dataset.id;machineName.value=button.dataset.name;machineStatus.value=button.dataset.status;machineTitle.textContent='Edit Washer / Dryer';machineDialog.showModal();
+        });
         document.querySelector('#closeMachineDialog').addEventListener('click', () => machineDialog.close());
         machineDialog.addEventListener('click', event => { if (event.target === machineDialog) machineDialog.close(); });
     }
@@ -39,6 +48,11 @@
                     const select = card?.querySelector('.machine-status-select');
                     const cycleTarget = card?.querySelector('[data-cycle-target-status]');
                     const cycleButton = card?.querySelector('[data-cycle-test-button]');
+                    const reservationCount = card?.querySelector('[data-reservation-count]');
+                    if (reservationCount) {
+                        const count = Number(machine.reservation_count || 0);
+                        reservationCount.textContent = `${count} reservation${count === 1 ? '' : 's'} in queue`;
+                    }
                     if (cycleTarget && cycleButton) {
                         const canTest = machine.status === 'Available' || machine.status === 'In Use';
                         const starting = machine.status === 'Available';
@@ -55,25 +69,25 @@
                         cycleAlert.querySelector('[data-cycle-ack]').disabled = !finished;
                         cycleAlert.classList.toggle('is-finished', finished);
                     }
-                    // Temporarily disabled until IoT sensors are connected.
-                    // const connection = card?.querySelector('[data-sensor-connection]');
-                    // if (connection) {
-                    //     const sensorState = machine.sensor_connection;
-                    //     connection.textContent = sensorState ? `Sensor: ${sensorState}` : 'Sensor: not connected to this machine';
-                    //     connection.classList.toggle('is-online', sensorState === 'Online');
-                    //     connection.classList.toggle('is-offline', sensorState === 'Offline');
-                    // }
+                    const sensorStatus = card?.querySelector('[data-sensor-status]');
+                    if (sensorStatus) {
+                        const connection = machine.sensor_connection;
+                        const activity = Number(machine.sensor_vibration_active) === 1 ? ' · Vibration detected' : ' · No vibration';
+                        sensorStatus.textContent = connection ? `Sensor: ${connection}${connection === 'Online' ? activity : ''}` : 'Sensor: not connected';
+                        sensorStatus.classList.toggle('is-online', connection === 'Online');
+                        sensorStatus.classList.toggle('is-offline', connection === 'Offline');
+                    }
                     if (select && document.activeElement !== select
                         && [...select.options].some(option => option.value === machine.status)) {
                         select.value = machine.status;
                     }
                 });
-                machineStatusUpdate.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · refreshes every five seconds.`;
+                machineStatusUpdate.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · refreshes every second.`;
             } catch (error) {
                 console.error('Machine status refresh failed:', error);
                 machineStatusUpdate.textContent = 'Could not refresh machine status. Showing the last successful update.';
             } finally {
-                window.setTimeout(refreshMachineStatuses, 5000);
+                window.setTimeout(refreshMachineStatuses, 1000);
             }
         };
         refreshMachineStatuses();
@@ -103,7 +117,7 @@
             document.querySelector('#serviceDescription').value = service?.description || '';
             document.querySelector('#serviceCategory').value = service?.category || '';
             document.querySelector('#servicePrice').value = service?.price || '';
-            document.querySelector('#serviceUnit').value = service?.unit || 'per_kg';
+            document.querySelector('#serviceUnit').value = service?.unit || 'per_7kg';
             document.querySelector('#serviceActive').checked = service ? service.active === '1' : true;
             document.querySelector('#serviceEstimated').value = service?.estimated || '';
             document.querySelector('#serviceDialogTitle').textContent = service ? 'Edit Service' : 'Add New Service';
