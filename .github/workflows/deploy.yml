@@ -98,24 +98,18 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
-            bash -s <<'DEPLOY'
-            set -eu
-
             mkdir -p /home/night/backups
             cd /home/night/lavadera-web-project
+            and set BACKUP "/home/night/backups/lavadera-pre-deploy-"(date +%Y%m%d-%H%M%S)".sql"
+            and docker compose exec -T db sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" lavadera_db' > $BACKUP
+            and mkdir -p /home/night/lavadera-web-project
+            and tar -xzf /home/night/deploy.tar.gz -C /home/night/lavadera-web-project
+            and rm -f /home/night/deploy.tar.gz
+            and cd /home/night/lavadera-web-project
+            and docker compose up -d db
+            and docker compose exec -T db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" lavadera_db' < database/laundry_booking_workflow.sql
+            and docker compose up -d --build
+            and curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 2 --output /dev/null http://127.0.0.1:8085/client/
+            and docker compose ps
+            or exit 1
 
-            BACKUP="/home/night/backups/lavadera-pre-deploy-$(date +%Y%m%d-%H%M%S).sql"
-            docker compose exec -T db sh -c 'mariadb-dump -uroot -p"$MARIADB_ROOT_PASSWORD" lavadera_db' > "$BACKUP"
-
-            mkdir -p /home/night/lavadera-web-project
-            tar -xzf /home/night/deploy.tar.gz -C /home/night/lavadera-web-project
-            rm -f /home/night/deploy.tar.gz
-
-            cd /home/night/lavadera-web-project
-            docker compose up -d db
-            docker compose exec -T db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" lavadera_db' < database/laundry_booking_workflow.sql
-            docker compose up -d --build
-
-            curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 2 --output /dev/null http://127.0.0.1:8085/client/
-            docker compose ps
-            DEPLOY
