@@ -62,9 +62,10 @@
                         <div class="scheduling-field" style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center;">
                             <label class="form-label small">Preferred Date</label>
                             <input type="date" id="sched-date" name="sched_date" class="form-control form-control-sm" min="<?= date('Y-m-d') ?>" required>
-                            <div class="time-picker-trigger" id="time-picker-trigger">
-                                <span class="time-display"><i class="bi bi-clock me-1"></i><span id="display-time">00:00 AM</span></span>
+                            <div class="time-picker-trigger" id="time-picker-trigger" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="time-popover">
+                                <span class="time-display"><i class="bi bi-clock me-1"></i><span id="display-time">Choose time</span></span>
                             </div>
+                            <input type="hidden" id="sched-time" name="sched_time">
                         </div>
                         <div id="time-popover" class="time-popover" style="display: none;">
                             <div class="popover-header">
@@ -93,7 +94,7 @@
                         </div>
                         <div class="scheduling-field" style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center;">
                             <label class="form-label small">Weight (kg)</label>
-                            <input type="number" id="sched-weight" name="sched_weight" class="form-control form-control-sm" min="0" step="0.5" placeholder="e.g., 5.5">
+                            <input type="number" id="sched-weight" name="sched_weight" class="form-control form-control-sm" min="0.01" step="0.01" placeholder="e.g., 5.5" required>
                         </div>
                         <label class="form-label mt-3" for="booking-request">Special request <span class="text-body-secondary">(optional)</span></label>
                         <textarea class="form-control" id="booking-request" name="customer_request" rows="3" maxlength="500" placeholder="Add any instructions for our laundry team"></textarea>

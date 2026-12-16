@@ -3,6 +3,33 @@ const messageModal = bootstrap.Modal.getOrCreateInstance(document.querySelector(
 const trackingLabel = document.querySelector('#cancel-order-tracking');
 const confirmButton = document.querySelector('#confirm-cancel-order');
 const messageBody = document.querySelector('#order-message-body');
+document.addEventListener('click', async event => {
+    const button = event.target.closest('.order-delete-button');
+    if (!button) return;
+    const tracking = button.dataset.tracking || 'this order';
+    if (!confirm(`Delete ${tracking}? This cannot be undone.`)) return;
+    button.disabled = true;
+    const body = new FormData();
+    body.set('csrf_token', document.querySelector('#customer-live-config')?.dataset.csrf || document.querySelector('#booking-form')?.dataset.csrf || '');
+    body.set('order_id', String(button.dataset.orderId));
+    try {
+        const base = document.querySelector('#customer-machine-grid')?.dataset.book || '/client/api.php';
+        const endpoint = new URL(base, window.location.href);
+        endpoint.searchParams.set('action', 'delete-order');
+        const response = await fetch(`${endpoint.pathname}${endpoint.search}`, {method:'POST',body,credentials:'same-origin',headers:{Accept:'application/json'}});
+        const result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.message || 'The order could not be deleted.');
+        messageBody.textContent = result.message;
+        document.querySelector('#orderMessageTitle').textContent = 'Order deleted';
+        setTimeout(() => messageModal.show(), 150);
+        messageModal._element.addEventListener('hidden.bs.modal', () => refreshOrderUpdates(), {once:true});
+    } catch (error) {
+        messageBody.textContent = error.message || 'The order could not be deleted.';
+        document.querySelector('#orderMessageTitle').textContent = 'Delete failed';
+        setTimeout(() => messageModal.show(), 150);
+    } finally { button.disabled = false; }
+});
+
 let selectedOrderId = null;
 
 document.addEventListener('click', event => {

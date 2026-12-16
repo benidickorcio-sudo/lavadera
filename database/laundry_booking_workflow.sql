@@ -63,14 +63,14 @@ WHERE m.status='In Use' AND NOT EXISTS (
     WHERE o.machine_id=m.machine_id AND o.order_status IN ('Washing','Drying')
 );
 
--- Match the published service rates and package sizes.
-UPDATE services SET price=190.00,pricing_unit='per_7kg'
+-- Match the current Lavadera weight-based service rates.
+UPDATE services SET price=60.00,pricing_unit='per_kg'
 WHERE service_name='Wash, Dry and Fold' AND laundry_category='clothes_pillowcases';
-UPDATE services SET price=190.00,pricing_unit='per_5kg'
+UPDATE services SET price=70.00,pricing_unit='per_kg'
 WHERE service_name='Wash, Dry and Fold' AND laundry_category='blankets_comforters_bedcovers';
-UPDATE services SET price=160.00,pricing_unit='per_7kg'
+UPDATE services SET price=50.00,pricing_unit='per_kg'
 WHERE service_name='Wash and Dry' AND laundry_category='clothes_pillowcases';
-UPDATE services SET price=160.00,pricing_unit='per_5kg'
+UPDATE services SET price=60.00,pricing_unit='per_kg'
 WHERE service_name='Wash and Dry' AND laundry_category='blankets_comforters_bedcovers';
 UPDATE services SET price=25.00,pricing_unit='per_kg'
 WHERE service_name='Dry Only';
@@ -86,3 +86,6 @@ CREATE TABLE IF NOT EXISTS laundry_order_addons (
     CONSTRAINT fk_laundry_order_addons_order FOREIGN KEY (order_id) REFERENCES laundry_orders(order_id) ON DELETE CASCADE,
     CONSTRAINT fk_laundry_order_addons_addon FOREIGN KEY (addon_id) REFERENCES service_addons(addon_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Use the shop's Beko machine naming consistently.
+UPDATE washing_machines SET machine_name=CONCAT('Beko ',LPAD(machine_id,2,'0')) WHERE machine_id BETWEEN 1 AND 4;

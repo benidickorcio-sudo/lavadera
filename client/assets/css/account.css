@@ -479,3 +479,10 @@ body.customer-app { padding-top: 6.5rem; }
     .customer-order-progress li:first-child::before { display: none; }
     .customer-order-progress li small { max-width: none; font-size: .68rem; }
 }
+
+.time-picker-trigger { cursor:pointer; border:1px solid #ced8de; border-radius:.45rem; padding:.55rem .7rem; background:#fff; min-height:38px; }
+.time-picker-trigger:focus,.time-picker-trigger:hover { border-color:#8ab0c2; box-shadow:0 0 0 .15rem rgb(74 142 166 / 10%); }
+.time-popover { width:320px; }
+.time-popover .popover-body { grid-template-columns:repeat(3,1fr); }
+.time-popover .hour-select,.time-popover .minute-select,.time-popover .ampm-select { max-height:190px; overflow-y:auto; }
+@media (max-width:575.98px){.time-popover{position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(92vw,320px);}}

@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/order_workflow.php';
 admin_require_login();
 
 $validSections = ['dashboard', 'orders', 'customers', 'services', 'machines', 'reports', 'settings'];
@@ -161,6 +162,9 @@ try {
                 o.queue_lane,
                 o.queue_position,
                 o.confirmed_at,
+                o.feedback_rating,
+                o.feedback_comment,
+                o.feedback_at,
                 u.full_name,
                 s.service_name,
                 s.price service_price,
@@ -188,6 +192,7 @@ try {
     }
 
     if ($section === 'machines') {
+        lavadera_synchronize_machine_statuses($db);
         $data['rows'] = $db->query("SELECT m.machine_id,m.machine_name,m.machine_type,m.status,m.cycle_finished_at,m.estimated_cycle_minutes,
                 (SELECT COUNT(*) FROM laundry_orders o WHERE o.machine_id=m.machine_id AND o.order_status NOT IN ('Completed','Cancelled')) reservation_count
             FROM washing_machines m ORDER BY m.machine_id")->fetch_all(MYSQLI_ASSOC);

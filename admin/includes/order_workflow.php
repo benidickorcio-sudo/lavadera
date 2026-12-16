@@ -7,9 +7,15 @@ function lavadera_order_notice(mysqli $db,int $userId,int $orderId,string $title
 }
 
 function lavadera_next_available_machine(mysqli $db,string $type='Washer/Dryer'):?array{
-    $machines=$db->query("SELECT machine_id,machine_name FROM washing_machines WHERE status<>'Maintenance' ORDER BY machine_id FOR UPDATE")->fetch_all(MYSQLI_ASSOC);$best=null;
+    lavadera_synchronize_machine_statuses($db);
+    $machines=$db->query("SELECT machine_id,machine_name FROM washing_machines WHERE status='Available' ORDER BY machine_id FOR UPDATE")->fetch_all(MYSQLI_ASSOC);$best=null;
     foreach($machines as $machine){$id=(int)$machine['machine_id'];$s=$db->prepare("SELECT COUNT(*) n FROM laundry_orders WHERE machine_id=? AND order_status NOT IN ('Completed','Cancelled')");$s->bind_param('i',$id);$s->execute();$count=(int)$s->get_result()->fetch_assoc()['n'];if($best===null||$count<(int)$best['reservation_count']){$machine['reservation_count']=$count;$best=$machine;}}
     return $best;
+}
+
+function lavadera_synchronize_machine_statuses(mysqli $db):void{
+    $db->query("UPDATE washing_machines m SET m.status='In Use',m.cycle_started_at=COALESCE(m.cycle_started_at,CURRENT_TIMESTAMP),m.cycle_finished_at=NULL WHERE m.status<> 'Maintenance' AND (m.sensor_vibration_active=1 OR EXISTS (SELECT 1 FROM laundry_orders o WHERE o.machine_id=m.machine_id AND o.order_status IN ('Washing','Drying')))");
+    $db->query("UPDATE washing_machines m SET m.status='Available',m.cycle_started_at=NULL,m.cycle_finished_at=NULL WHERE m.status='In Use' AND m.sensor_vibration_active=0 AND NOT EXISTS (SELECT 1 FROM laundry_orders o WHERE o.machine_id=m.machine_id AND o.order_status IN ('Washing','Drying'))");
 }
 
 function lavadera_resequence_queues(mysqli $db):void{

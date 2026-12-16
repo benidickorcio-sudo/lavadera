@@ -120,10 +120,10 @@ CREATE TABLE IF NOT EXISTS `services` (
 --
 
 INSERT INTO `services` (`service_id`, `service_name`, `laundry_category`, `price`, `pricing_unit`, `description`, `is_active`, `created_at`) VALUES
-(1, 'Wash, Dry and Fold', 'clothes_pillowcases', 190.00, 'per_7kg', 'Clothes and thin pillowcases', 1, '2026-10-24 07:03:22'),
-(2, 'Wash, Dry and Fold', 'blankets_comforters_bedcovers', 190.00, 'per_5kg', 'Blankets, comforters, and thin bed covers', 1, '2026-10-24 07:03:22'),
-(3, 'Wash and Dry', 'clothes_pillowcases', 160.00, 'per_7kg', 'Clothes and thin pillowcases', 1, '2026-10-24 07:03:22'),
-(4, 'Wash and Dry', 'blankets_comforters_bedcovers', 160.00, 'per_5kg', 'Blankets, comforters, and thin bed covers', 1, '2026-10-24 07:03:22'),
+(1, 'Wash, Dry and Fold', 'clothes_pillowcases', 60.00, 'per_kg', 'Clothes and thin pillowcases', 1, '2026-10-24 07:03:22'),
+(2, 'Wash, Dry and Fold', 'blankets_comforters_bedcovers', 70.00, 'per_kg', 'Blankets, comforters, and thin bed covers', 1, '2026-10-24 07:03:22'),
+(3, 'Wash and Dry', 'clothes_pillowcases', 50.00, 'per_kg', 'Clothes and thin pillowcases', 1, '2026-10-24 07:03:22'),
+(4, 'Wash and Dry', 'blankets_comforters_bedcovers', 60.00, 'per_kg', 'Blankets, comforters, and thin bed covers', 1, '2026-10-24 07:03:22'),
 (5, 'Dry Only', NULL, 25.00, 'per_kg', 'Clothes, pillowcases, blankets, and bed covers', 1, '2026-10-24 07:03:22');
 -- --------------------------------------------------------
 
@@ -223,10 +223,10 @@ CREATE TABLE IF NOT EXISTS `washing_machines` (
 --
 
 INSERT INTO `washing_machines` (`machine_id`, `machine_name`, `machine_type`, `status`, `picture`, `created_at`, `sensor_last_seen_at`, `sensor_vibration_active`, `cycle_started_at`, `cycle_finished_at`, `estimated_cycle_minutes`) VALUES
-(1, 'Machine 01', 'Washer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', '2026-12-02 17:07:02', 0, NULL, NULL, NULL),
-(2, 'Machine 02', 'Washer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', NULL, 0, NULL, NULL, NULL),
-(3, 'Machine 03', 'Dryer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', NULL, 0, NULL, NULL, NULL),
-(4, 'Machine 04', 'Dryer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', NULL, 0, NULL, NULL, NULL);
+(1, 'Beko 01', 'Washer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', '2026-12-02 17:07:02', 0, NULL, NULL, NULL),
+(2, 'Beko 02', 'Washer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', NULL, 0, NULL, NULL, NULL),
+(3, 'Beko 03', 'Dryer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', NULL, 0, NULL, NULL, NULL),
+(4, 'Beko 04', 'Dryer', 'Available', 'img/machine.png', '2026-11-27 12:01:07', NULL, 0, NULL, NULL, NULL);
 
 --
 -- Indexes for dumped tables
