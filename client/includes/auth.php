@@ -1,6 +1,11 @@
 <?php
 declare(strict_types=1);
-if(session_status()!==PHP_SESSION_ACTIVE){session_name('lavadera_client_session');session_start();}
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_name('lavadera_client_session');
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => $https]);
+    session_start();
+}
 require_once __DIR__.'/../config/db_conn.php';
 if(!isset($_SESSION['csrf_token']))$_SESSION['csrf_token']=bin2hex(random_bytes(32));
 function client_e(mixed $v):string{return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}

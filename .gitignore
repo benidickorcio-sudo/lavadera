@@ -1,0 +1,4 @@
+.env
+/backups/
+lavadera-backup*.sql
+esp32/Machine1Vibration/secrets.h

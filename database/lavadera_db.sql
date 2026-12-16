@@ -27,7 +27,7 @@ SET time_zone = "+00:00";
 -- Table structure for table `admin_login_tokens`
 --
 
-CREATE TABLE `admin_login_tokens` (
+CREATE TABLE IF NOT EXISTS `admin_login_tokens` (
   `token_hash` char(64) NOT NULL,
   `user_id` int(11) NOT NULL,
   `expires_at` datetime NOT NULL,
@@ -40,7 +40,7 @@ CREATE TABLE `admin_login_tokens` (
 -- Table structure for table `laundry_orders`
 --
 
-CREATE TABLE `laundry_orders` (
+CREATE TABLE IF NOT EXISTS `laundry_orders` (
   `order_id` int(11) NOT NULL,
   `tracking_no` varchar(32) NOT NULL,
   `user_id` int(11) NOT NULL,
@@ -67,7 +67,7 @@ INSERT INTO `laundry_orders` (`order_id`, `tracking_no`, `user_id`, `service_id`
 -- Table structure for table `notifications`
 --
 
-CREATE TABLE `notifications` (
+CREATE TABLE IF NOT EXISTS `notifications` (
   `notification_id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
   `order_id` int(11) DEFAULT NULL,
@@ -84,7 +84,7 @@ CREATE TABLE `notifications` (
 -- Table structure for table `notification_preferences`
 --
 
-CREATE TABLE `notification_preferences` (
+CREATE TABLE IF NOT EXISTS `notification_preferences` (
   `user_id` int(11) NOT NULL,
   `order_updates` tinyint(1) NOT NULL DEFAULT 1,
   `promotions` tinyint(1) NOT NULL DEFAULT 1
@@ -103,7 +103,7 @@ INSERT INTO `notification_preferences` (`user_id`, `order_updates`, `promotions`
 -- Table structure for table `services`
 --
 
-CREATE TABLE `services` (
+CREATE TABLE IF NOT EXISTS `services` (
   `service_id` int(11) NOT NULL,
   `service_name` varchar(100) NOT NULL,
   `laundry_category` enum('clothes_pillowcases','blankets_comforters_bedcovers') DEFAULT NULL,
@@ -120,10 +120,10 @@ CREATE TABLE `services` (
 --
 
 INSERT INTO `services` (`service_id`, `service_name`, `laundry_category`, `price`, `pricing_unit`, `description`, `is_active`, `created_at`) VALUES
-(1, 'Wash, Dry and Fold', 'clothes_pillowcases', 45.00, 'per_kg', 'Clothes and thin pillowcases', 1, '2026-10-24 07:03:22'),
-(2, 'Wash, Dry and Fold', 'blankets_comforters_bedcovers', 60.00, 'per_kg', 'Blankets, comforters, and thin bed covers', 1, '2026-10-24 07:03:22'),
-(3, 'Wash and Dry', 'clothes_pillowcases', 35.00, 'per_kg', 'Clothes and thin pillowcases', 1, '2026-10-24 07:03:22'),
-(4, 'Wash and Dry', 'blankets_comforters_bedcovers', 50.00, 'per_kg', 'Blankets, comforters, and thin bed covers', 1, '2026-10-24 07:03:22'),
+(1, 'Wash, Dry and Fold', 'clothes_pillowcases', 190.00, 'per_7kg', 'Clothes and thin pillowcases', 1, '2026-10-24 07:03:22'),
+(2, 'Wash, Dry and Fold', 'blankets_comforters_bedcovers', 190.00, 'per_5kg', 'Blankets, comforters, and thin bed covers', 1, '2026-10-24 07:03:22'),
+(3, 'Wash and Dry', 'clothes_pillowcases', 160.00, 'per_7kg', 'Clothes and thin pillowcases', 1, '2026-10-24 07:03:22'),
+(4, 'Wash and Dry', 'blankets_comforters_bedcovers', 160.00, 'per_5kg', 'Blankets, comforters, and thin bed covers', 1, '2026-10-24 07:03:22'),
 (5, 'Dry Only', NULL, 25.00, 'per_kg', 'Clothes, pillowcases, blankets, and bed covers', 1, '2026-10-24 07:03:22');
 -- --------------------------------------------------------
 
@@ -131,7 +131,7 @@ INSERT INTO `services` (`service_id`, `service_name`, `laundry_category`, `price
 -- Table structure for table `service_addons`
 --
 
-CREATE TABLE `service_addons` (
+CREATE TABLE IF NOT EXISTS `service_addons` (
   `addon_id` int(11) NOT NULL,
   `addon_name` varchar(100) NOT NULL,
   `price` decimal(10,2) NOT NULL,
@@ -155,7 +155,7 @@ INSERT INTO `service_addons` (`addon_id`, `addon_name`, `price`, `is_active`, `c
 -- Table structure for table `system_settings`
 --
 
-CREATE TABLE `system_settings` (
+CREATE TABLE IF NOT EXISTS `system_settings` (
   `setting_key` varchar(100) NOT NULL,
   `setting_value` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -176,7 +176,7 @@ INSERT INTO `system_settings` (`setting_key`, `setting_value`) VALUES
 -- Table structure for table `users`
 --
 
-CREATE TABLE `users` (
+CREATE TABLE IF NOT EXISTS `users` (
   `user_id` int(11) NOT NULL,
   `full_name` varchar(150) NOT NULL,
   `email` varchar(190) NOT NULL,
@@ -204,7 +204,7 @@ INSERT INTO `users` (`user_id`, `full_name`, `email`, `phone`, `address`, `passw
 -- Table structure for table `washing_machines`
 --
 
-CREATE TABLE `washing_machines` (
+CREATE TABLE IF NOT EXISTS `washing_machines` (
   `machine_id` int(11) NOT NULL,
   `machine_name` varchar(100) NOT NULL,
   `machine_type` varchar(20) NOT NULL DEFAULT 'Washer',

@@ -194,8 +194,15 @@ function renderMachines(machines) {
         name.textContent = machine.machine_name || `Machine ${String(machine.machine_id).padStart(2, '0')}`;
         const type = document.createElement('p');
         type.className = 'availability-type';
-        type.textContent = machine.machine_type || 'Laundry machine';
+        type.textContent = 'Washer / Dryer';
         copy.append(unit, name, type);
+        const reservations = Number(machine.reservation_count || 0);
+        if (reservations > 0) {
+            const reserved = document.createElement('p');
+            reserved.className = 'availability-type';
+            reserved.textContent = `${reservations} reservation${reservations === 1 ? '' : 's'} in queue`;
+            copy.append(reserved);
+        }
         card.append(pictureWrap, copy);
         fragment.append(card);
     });
@@ -220,7 +227,7 @@ async function refreshMachineAvailability() {
         renderMachines(machines);
         hasMachineSnapshot = true;
         availabilityUpdated.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
-        availabilityMessage.textContent = 'Availability reflects the latest status set by the shop team.';
+        availabilityMessage.textContent = 'Availability reflects the latest machine sensor and shop status.';
         availabilityMessage.classList.remove('is-error');
     } catch (error) {
         if (!hasMachineSnapshot) {
@@ -232,7 +239,7 @@ async function refreshMachineAvailability() {
             : 'Unable to connect to the machine status service.';
         availabilityMessage.classList.add('is-error');
     } finally {
-        window.setTimeout(refreshMachineAvailability, 5000);
+        window.setTimeout(refreshMachineAvailability, 1000);
     }
 }
 

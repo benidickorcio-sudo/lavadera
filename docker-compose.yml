@@ -1,0 +1,52 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${APP_PORT:-8085}:80"
+    environment:
+      LAVADERA_DB_HOST: db
+      LAVADERA_DB_PORT: "3306"
+      LAVADERA_DB_NAME: lavadera_db
+      LAVADERA_DB_USER: lavadera_app
+      LAVADERA_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the server .env file}
+      SENSOR_API_KEY: ${SENSOR_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: lavadera_db
+      MARIADB_USER: lavadera_app
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the server .env file}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in the server .env file}
+    volumes:
+      - database-data:/var/lib/mysql
+      - ./database/lavadera_db.sql:/docker-entrypoint-initdb.d/01-lavadera.sql:ro
+      - ./database/laundry_booking_workflow.sql:/docker-entrypoint-initdb.d/02-workflow.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  phpmyadmin:
+    image: phpmyadmin:5-apache
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PMA_PORT:-8088}:80"
+    environment:
+      PMA_HOST: db
+      PMA_PORT: "3306"
+      PMA_ABSOLUTE_URI: https://pma.lavadera.shop/
+      PMA_ARBITRARY: "0"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  database-data:

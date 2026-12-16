@@ -168,9 +168,7 @@ try {
                 COALESCE(oa.addon_names, '') addon_names,
                 COALESCE(oa.addon_total, 0) addon_total,
                 wm.machine_name washer_name,
-                dm.machine_name dryer_name,
-                sr.rating AS feedback_rating,
-                sr.review_text AS feedback_comment
+                dm.machine_name dryer_name
             FROM laundry_orders o
             LEFT JOIN users u ON u.user_id = o.user_id
             LEFT JOIN services s ON s.service_id = o.service_id
@@ -184,18 +182,15 @@ try {
             ) oa ON oa.order_id = o.order_id
             LEFT JOIN washing_machines wm ON wm.machine_id = o.washer_machine_id
             LEFT JOIN washing_machines dm ON dm.machine_id = o.dryer_machine_id
-            LEFT JOIN service_ratings sr ON sr.order_id = o.order_id
             ORDER BY o.created_at DESC
         ";
         $data['orders'] = $db->query($ordersSql)->fetch_all(MYSQLI_ASSOC);
     }
 
     if ($section === 'machines') {
-        $data['rows'] = $db->query('
-            SELECT machine_id, machine_name, machine_type, status, cycle_finished_at, estimated_cycle_minutes
-            FROM washing_machines
-            ORDER BY machine_id
-        ')->fetch_all(MYSQLI_ASSOC);
+        $data['rows'] = $db->query("SELECT m.machine_id,m.machine_name,m.machine_type,m.status,m.cycle_finished_at,m.estimated_cycle_minutes,
+                (SELECT COUNT(*) FROM laundry_orders o WHERE o.machine_id=m.machine_id AND o.order_status NOT IN ('Completed','Cancelled')) reservation_count
+            FROM washing_machines m ORDER BY m.machine_id")->fetch_all(MYSQLI_ASSOC);
     }
 
     if ($section === 'services') {
