@@ -24,6 +24,7 @@ let services = [];
 let addons = [];
 let selectedServiceId = '';
 const isMachinesPage = Boolean(document.querySelector('#machine-status'));
+let servicePrices = {};
 
 function escapeHtml(value) { const node = document.createElement('span'); node.textContent = String(value ?? ''); return node.innerHTML; }
 function machineState(value) {
@@ -51,7 +52,7 @@ function money(value){return `₱${Number(value||0).toFixed(2)}`;}
 function renderServices(){
     servicesContainer.replaceChildren();
     if(!services.length){servicesContainer.innerHTML='<p class="text-body-secondary">No services are available right now.</p>';return;}
-    services.forEach(service=>{const button=document.createElement('button');button.type='button';button.className='booking-service-card';button.dataset.serviceId=service.service_id;button.setAttribute('aria-pressed','false');const unit={per_kg:'per kg',per_5kg:'per 5 kg',per_7kg:'per 7 kg'}[service.pricing_unit]||service.pricing_unit;const duration=Number(service.estimated_time_minutes)>0?`<span class="booking-service-description">Estimated service time: ${Number(service.estimated_time_minutes)} minutes</span>`:'';button.innerHTML=`<span class="booking-service-check" aria-hidden="true"></span><strong>${escapeHtml(service.service_name)}</strong><span class="booking-service-description">${escapeHtml(service.description||'')}</span>${duration}<span class="booking-service-price">${money(service.price)} <small>${escapeHtml(unit)}</small></span>`;button.addEventListener('click',()=>{selectedServiceId=String(service.service_id);servicesContainer.querySelectorAll('.booking-service-card').forEach(card=>{const selected=card.dataset.serviceId===selectedServiceId;card.classList.toggle('is-selected',selected);card.setAttribute('aria-pressed',String(selected));});});servicesContainer.append(button);});
+    services.forEach(service=>{const button=document.createElement('button');button.type='button';button.className='booking-service-card';button.dataset.serviceId=service.service_id;button.setAttribute('aria-pressed','false');const unit={per_kg:'per kg',per_5kg:'per 5 kg',per_7kg:'per 7 kg'}[service.pricing_unit]||service.pricing_unit;const duration=Number(service.estimated_time_minutes)>0?`<span class="booking-service-description">Estimated service time: ${Number(service.estimated_time_minutes)} minutes</span>`:'';button.innerHTML=`<span class="booking-service-check" aria-hidden="true"></span><strong>${escapeHtml(service.service_name)}</strong><span class="booking-service-description">${escapeHtml(service.description||'')}</span>${duration}<span class="booking-service-price">${money(service.price)} <small>${escapeHtml(unit)}</small></span>`;const pricingUnit = service.pricing_unit||'per kg'; let ratePerKg; if(pricingUnit=== 'per kg'){ ratePerKg = service.price; } else if(pricingUnit.includes('per 5')){ ratePerKg = service.price / 5; } else if(pricingUnit.includes('per 7')){ ratePerKg = service.price / 7; } else { ratePerKg = service.price; } servicePrices[String(service.service_id)] = { price: service.price, unit: service.pricing_unit, rate_per_kg: ratePerKg };servicesContainer.append(button);}
 }
 function renderAddons(){
     addonsContainer.replaceChildren();
@@ -60,8 +61,10 @@ function renderAddons(){
 }
 function selectedService(){return services.find(service=>String(service.service_id)===selectedServiceId);}
 function selectedAddons(){const ids=new Set([...addonsContainer.querySelectorAll('input:checked')].map(input=>Number(input.value)));return addons.filter(addon=>ids.has(Number(addon.addon_id)));}
-function requirements(service){const name=String(service?.service_name||'').toLowerCase();return {washer:name.includes('wash'),dryer:name.includes('dry'),folding:name.includes('fold')};}
-function setStep(step){currentStep=step;bookingSteps.forEach(section=>{section.hidden=Number(section.dataset.step)!==step;});bookingResult.textContent='';bookingResult.className='booking-result';bookingActions.hidden=step===4;backButton.hidden=step<=1||step===4;nextButton.hidden=step>=3;submitButton.hidden=step!==3;}
+function computeServicePrice(){const service=selectedService();if(!service||!servicePrices[String(service.service_id)]){bookingReview.innerHTML='<p class="text-danger">Service price could not be computed.</p>';return 0;}const weightInput=document.querySelector('#sched-weight');const weight=parseFloat(weightInput?.value||'0')||0;const rate=servicePrices[String(service.service_id)].rate_per_kg;const basePrice=Number(rate*weight).toFixed(2);const addons=selectedAddons();let addonTotal=0;addons.forEach(a=>{addonTotal+=Number(a.price);});const total=Number(basePrice)+addonTotal;bookingReview.innerHTML=`<p><strong>Base Price (${service.service_name}):</strong> ₱${basePrice} (${weight} kg × ₱${rate}/kg)</p>${addons.length?`<p><strong>Add-ons:</strong> ₱${addonTotal.toFixed(2)}</p>`:''}${total>0?`<p><strong>Total:</strong> ₱${total.toFixed(2)}</p>`:''};`;return total;}
+function requirements(service){const name=String(service?.service_name||'').toLowerCase();return {washer:name.includes('wash'),dryer:name.includes('dry'),folding:name.includes('fold')};
+}
+
 async function loadQueuePreview(){
     const query=`${api.preview}&service_id=${encodeURIComponent(selectedServiceId)}`;queuePreview.textContent='Checking washer/dryer availability…';
     try{const response=await fetch(query,{cache:'no-store',headers:{Accept:'application/json'}});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||'Availability could not be checked.');
@@ -83,15 +86,177 @@ nextButton.addEventListener('click',async()=>{
 backButton.addEventListener('click',()=>setStep(currentStep-1));
 bookingForm.querySelectorAll('[name="delivery_method"]').forEach(input=>input.addEventListener('change',()=>{const delivery=input.value==='Delivery'&&input.checked;deliveryAddressField.hidden=!delivery;deliveryParts.forEach((field,index)=>{if(field)field.required=delivery&&index<2;});updateReview();}));
 deliveryParts.forEach(input=>input?.addEventListener('input',updateReview));
+const weightInput = document.querySelector('#sched-weight');
+if (weightInput) { weightInput.addEventListener('input', computeServicePrice); }
 addonsContainer.addEventListener('change',updateReview);
 bookingForm.addEventListener('submit',async event=>{
     event.preventDefault();if(currentStep!==3)return;const method=bookingForm.querySelector('[name="delivery_method"]:checked')?.value||'Pickup';if(method==='Delivery'&&deliveryParts.slice(0,2).some(input=>!input?.value.trim())){bookingResult.textContent='Enter the barangay and street.';bookingResult.classList.add('is-error');deliveryParts.slice(0,2).find(input=>!input?.value.trim())?.focus();return;}
     submitButton.disabled=true;bookingResult.textContent='Placing your pending booking…';
-    try{const data=new FormData();data.set('csrf_token',bookingForm.dataset.csrf);data.set('service_id',selectedServiceId);data.set('delivery_method',method);data.set('delivery_address',method==='Delivery'?addressValue():'');data.set('customer_request',bookingForm.querySelector('#booking-request')?.value||'');[...addonsContainer.querySelectorAll('input:checked')].forEach(input=>data.append('addon_ids[]',input.value));const response=await fetch(api.book,{method:'POST',body:data,credentials:'same-origin',headers:{Accept:'application/json'}});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||'Your booking could not be placed.');successMessage.textContent=`Tracking number ${result.tracking_no}. ${result.message}`;setStep(4);}
+    try{const data=new FormData();data.set('csrf_token',bookingForm.dataset.csrf);data.set('service_id',selectedServiceId);data.set('delivery_method',method);data.set('delivery_address',method==='Delivery'?addressValue():'');data.set('customer_request',bookingForm.querySelector('#booking-request')?.value||'');data.set('sched_date',document.querySelector('#sched-date')?.value||'');data.set('sched_time',document.querySelector('#sched-time')?.value||'');[...addonsContainer.querySelectorAll('input:checked')].forEach(input=>data.append('addon_ids[]',input.value));const response=await fetch(api.book,{method:'POST',body:data,credentials:'same-origin',headers:{Accept:'application/json'}});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||'Your booking could not be placed.');successMessage.textContent=`Tracking number ${result.tracking_no}. ${result.message}`;setStep(4);}
     catch(error){bookingResult.textContent=error.message||'Your booking could not be placed. Please try again.';bookingResult.classList.add('is-error');}
     finally{submitButton.disabled=false;}
 });
-bookingModalElement.addEventListener('hidden.bs.modal',()=>{bookingForm.reset();selectedServiceId='';servicesContainer.querySelectorAll('.booking-service-card').forEach(card=>{card.classList.remove('is-selected');card.setAttribute('aria-pressed','false');});deliveryAddressField.hidden=true;deliveryParts.forEach(field=>{if(field)field.required=false;});setStep(1);});
+bookingModalElement.addEventListener('hidden.bs.modal',()=>{bookingForm.reset();selectedServiceId='';servicesContainer.querySelectorAll('.booking-service-card').forEach(card=>{card.classList.remove('is-selected');card.setAttribute('aria-pressed','false');});deliveryAddressField.hidden=true;deliveryParts.forEach(field=>{if(field)field.required=false;});setStep(1);
 
-loadCatalog();
-if(isMachinesPage)refreshMachines();
+// Custom time picker logic
+const timePickerTrigger = document.querySelector('#time-picker-trigger');
+const timePopover = document.querySelector('#time-popover');
+const hourSelect = document.querySelector('#hour-select');
+const minuteSelect = document.querySelector('#minute-select');
+const ampmSelect = document.querySelector('#ampm-select');
+const displayTime = document.querySelector('#display-time');
+const timeOk = document.querySelector('#time-ok');
+const timeCancel = document.querySelector('#time-cancel');
+
+function populateHourSelect() {
+    hourSelect.innerHTML = '';
+    for (let h = 1; h <= 12; h++) {
+        const option = document.createElement('div');
+        option.className = 'time-option';
+        option.textContent = h.toString().padStart(2, '0');
+        option.dataset.value = h;
+        option.addEventListener('click', () => selectTimeComponent('hour', h));
+        hourSelect.appendChild(option);
+    }
+    const defaultHour = new Date().getHours() % 12 || 12;
+    selectTimeComponent('hour', defaultHour);
+}
+
+function populateMinuteSelect() {
+    minuteSelect.innerHTML = '';
+    for (let m = 0; m <= 59; m++) {
+        const option = document.createElement('div');
+        option.className = 'time-option';
+        option.textContent = m.toString().padStart(2, '0');
+        option.dataset.value = m;
+        option.addEventListener('click', () => selectTimeComponent('minute', m));
+        minuteSelect.appendChild(option);
+    }
+    selectTimeComponent('minute', new Date().getMinutes());
+}
+
+function populateAMPMSelect() {
+    ampmSelect.innerHTML = '';
+    const options = ['AM', 'PM'];
+    options.forEach((ampm, index) => {
+        const option = document.createElement('div');
+        option.className = 'time-option ' + (index === 0 ? 'is-selected' : '');
+        option.textContent = ampm;
+        option.dataset-value = ampm;
+        option.addEventListener('click', () => selectTimeComponent('ampm', ampm));
+        ampmSelect.appendChild(option);
+    });
+    selectTimeComponent('ampm', new Date().getHours() < 12 ? 'AM' : 'PM');
+}
+
+function selectTimeComponent(component, value) {
+    if (component === 'hour') {
+        const hours = document.querySelectorAll('#hour-select .time-option');
+        hours.forEach(el => el.classList.toggle('is-selected', Number(el.dataset.value) === value));
+        updateDisplayTime();
+    } else if (component === 'minute') {
+        const minutes = document.querySelectorAll('#minute-select .time-option');
+        minutes.forEach(el => el.classList.toggle('is-selected', Number(el.dataset.value) === value));
+        updateDisplayTime();
+    } else if (component === 'ampm') {
+        const ampmOptions = document.querySelectorAll('#ampm-select .time-option');
+        ampmOptions.forEach(el => el.classList.toggle('is-selected', el.dataset.value === value));
+        updateDisplayTime();
+    }
+}
+
+function updateDisplayTime() {
+    const hourEl = document.querySelector('#hour-select .time-option.is-selected');
+    const minuteEl = document.querySelector('#minute-select .time-option.is-selected');
+    const ampmEl = document.querySelector('#ampm-select .time-option.is-selected');
+    if (hourEl && minuteEl && ampmEl) {
+        const hour = Number(hourEl.dataset.value);
+        const minute = Number(minuteEl.dataset.value);
+        const ampm = ampmEl.dataset.value;
+        const displayHour = hour % 12 || 12;
+        displayTime.textContent = `${displayHour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')} ${ampm}`;
+    }
+}
+
+function openTimePicker() {
+    timePopover.style.display = 'block';
+    timePickerTrigger.focus();
+    const rect = timePickerTrigger.getBoundingClientRect();
+    timePopover.style.left = `${rect.left}px`;
+    timePopover.style.top = `${rect.bottom + window.scrollY}px`;
+    populateHourSelect();
+    populateMinuteSelect();
+    populateAMPMSelect();
+}
+
+function closeTimePicker() {
+    timePopover.style.display = 'none';
+    resetTimeSelection();
+}
+
+function resetTimeSelection() {
+    document.querySelectorAll('#hour-select .time-option').forEach(el => el.classList.remove('is-selected'));
+    document.querySelectorAll('#minute-select .time-option').forEach(el => el.classList.remove('is-selected'));
+    document.querySelectorAll('#ampm-select .time-option').forEach(el => el.classList.remove('is-selected'));
+    updateDisplayTime();
+}
+
+timePickerTrigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openTimePicker();
+});
+
+timeOk.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const dateInput = document.querySelector('#sched-date');
+    const timeInput = document.querySelector('#sched-time');
+    const chosenDate = dateInput.value;
+    
+    if (!chosenDate) {
+        alert('Please select a preferred date first.');
+        return;
+    }
+    
+    const timeMatch = displayTime.textContent.match(/(\d+):(\d+) (AM|PM)/);
+    if (!timeMatch) return;
+    
+    let hour = parseInt(timeMatch[1]);
+    const minute = parseInt(timeMatch[2]);
+    const ampm = timeMatch[3];
+    
+    if (ampm === 'PM' && hour !== 12) hour += 12;
+    if (ampm === 'AM' && hour === 12) hour = 0;
+    
+    const now = new Date();
+    const selectedDate = new Date(chosenDate + ' ' + hour + ':' + minute + ':00');
+    
+    if (chosenDate === now.toISOString().split('T')[0]) {
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
+        const selectedMinutes = hour * 60 + minute;
+        if (selectedMinutes < nowMinutes) {
+            alert('Cannot select a time that has already passed. Please select a future time.');
+            return;
+        }
+    }
+    
+    if (timeInput) {
+        const displayHour = hour % 12 || 12;
+        timeInput.value = `${displayHour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+    }
+    closeTimePicker();
+});
+
+timeCancel.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeTimePicker();
+});
+
+document.addEventListener('click', (e) => {
+    if (!timePopover.contains(e.target) && !timePickerTrigger.contains(e.target)) {
+        closeTimePicker();
+    }
+});
+
+populateHourSelect();
+populateMinuteSelect();
+populateAMPMSelect();

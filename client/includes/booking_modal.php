@@ -59,6 +59,42 @@
                                 <label>Landmark<input class="form-control" id="delivery-landmark" maxlength="160" placeholder="Optional"></label>
                             </div>
                         </div>
+                        <div class="scheduling-field" style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center;">
+                            <label class="form-label small">Preferred Date</label>
+                            <input type="date" id="sched-date" name="sched_date" class="form-control form-control-sm" min="<?= date('Y-m-d') ?>" required>
+                            <div class="time-picker-trigger" id="time-picker-trigger">
+                                <span class="time-display"><i class="bi bi-clock me-1"></i><span id="display-time">00:00 AM</span></span>
+                            </div>
+                        </div>
+                        <div id="time-popover" class="time-popover" style="display: none;">
+                            <div class="popover-header">
+                                <h6 class="popover-title mb-0">Select Time</h6>
+                            </div>
+                            <div class="popover-body">
+                                <div class="row">
+                                    <div class="col-4">
+                                        <h6 class="small mb-3">Hour</h6>
+                                        <div id="hour-select" class="hour-select"></div>
+                                    </div>
+                                    <div class="col-2">
+                                        <h6 class="small mb-3">Minute</h6>
+                                        <div id="minute-select" class="minute-select"></div>
+                                    </div>
+                                    <div class="col-4">
+                                        <h6 class="small mb-3">AM/PM</h6>
+                                        <div id="ampm-select" class="ampm-select"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="popover-footer">
+                                <button type="button" id="time-ok" class="btn btn-primary w-100 mb-2">OK</button>
+                                <button type="button" id="time-cancel" class="btn btn-outline-secondary w-100">Cancel</button>
+                            </div>
+                        </div>
+                        <div class="scheduling-field" style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: center;">
+                            <label class="form-label small">Weight (kg)</label>
+                            <input type="number" id="sched-weight" name="sched_weight" class="form-control form-control-sm" min="0" step="0.5" placeholder="e.g., 5.5">
+                        </div>
                         <label class="form-label mt-3" for="booking-request">Special request <span class="text-body-secondary">(optional)</span></label>
                         <textarea class="form-control" id="booking-request" name="customer_request" rows="3" maxlength="500" placeholder="Add any instructions for our laundry team"></textarea>
                         <div id="booking-review" class="booking-review"></div>
