@@ -18,7 +18,7 @@
                             <div class="machine-card-copy">
                                 <span class="eyebrow">MACHINE <?= admin_e(str_pad((string)$machine['machine_id'],2,'0',STR_PAD_LEFT)) ?></span>
                                 <h2><?= admin_e($machine['machine_name']) ?></h2>
-                                <p><?= admin_e($machine['machine_type'] ?? 'Washer') ?></p>
+                                <p><?= admin_e(($machine['machine_type'] ?? 'Washer') === 'Washer-Dryer' ? 'All-in-One (Washer + Dryer)' : ($machine['machine_type'] ?? 'Washer')) ?></p>
                             </div>
                             <form method="post" action="<?= admin_url('machine-update') ?>">
                                 <?= admin_csrf() ?>
@@ -48,7 +48,7 @@
             <?php else: ?>
                 <section class="machine-empty-state"><span class="machine-icon" aria-hidden="true">▦</span><div><h2>No Washing Machines Registered</h2><p>Add your first washer or dryer unit to monitor its availability and condition.</p></div></section>
             <?php endif ?>
-            <dialog class="customer-edit-dialog machine-dialog" id="machineDialog"><form method="post" action="<?= admin_url('machines/save') ?>" class="customer-edit-form"><?= admin_csrf() ?><div class="customer-dialog-heading"><div><h2>Add New Washing Machine</h2></div><button class="dialog-close" type="button" id="closeMachineDialog" aria-label="Close">×</button></div><label>Machine Name<input class="form-control" name="machine_name" maxlength="100" placeholder="e.g. Washer 01" required></label><label>Machine Type<select class="form-select" name="machine_type"><option>Washer</option><option>Dryer</option></select></label><label>Initial Status<select class="form-select" name="status"><option>Available</option><option>Maintenance</option></select></label><button class="machine-save-button" type="submit">Save Machine</button></form></dialog>
+            <dialog class="customer-edit-dialog machine-dialog" id="machineDialog"><form method="post" action="<?= admin_url('machines/save') ?>" class="customer-edit-form"><?= admin_csrf() ?><div class="customer-dialog-heading"><div><h2>Add New Washing Machine</h2></div><button class="dialog-close" type="button" id="closeMachineDialog" aria-label="Close">×</button></div><label>Machine Name<input class="form-control" name="machine_name" maxlength="100" placeholder="e.g. Washer 01" required></label><label>Machine Type<select class="form-select" name="machine_type"><option value="Washer">Washer</option><option value="Dryer">Dryer</option><option value="Washer-Dryer">All-in‑One (Washer + Dryer)</option></select></label><label>Initial Status<select class="form-select" name="status"><option>Available</option><option>Maintenance</option></select></label><button class="machine-save-button" type="submit">Save Machine</button></form></dialog>
         <?php elseif ($section==='settings'): ?>
             <div class="settings-feedback settings-success" role="status"><?= admin_e(session()->getFlashdata('settings_success') ?? '') ?></div>
             <div class="settings-feedback settings-error" role="alert"><?= admin_e(session()->getFlashdata('settings_error') ?? '') ?></div>
@@ -66,18 +66,6 @@
                         <label>Confirm new password<input class="form-control" type="password" name="confirm_password" minlength="8" autocomplete="new-password"></label>
                     </div>
                     <button class="settings-save-button" type="submit">Save Admin Profile</button>
-                </form>
-            </section>
-            <section class="settings-panel mb-4" aria-labelledby="shop-settings-title">
-                <header><span class="settings-panel-icon">⌂</span><div><h2 id="shop-settings-title">Shop Management</h2><p>Manage the shop information shown to customers.</p></div></header>
-                <form method="post" action="<?= admin_url('settings/shop/save') ?>" class="settings-form"><?= admin_csrf() ?>
-                    <div class="settings-fields">
-                        <label>Shop name<input class="form-control" name="shop_name" maxlength="150" value="<?= admin_e($shopSettings['shop_name'] ?? 'Lavadera Laundry Shop') ?>" required></label>
-                        <label>Contact email<input class="form-control" type="email" name="contact_email" maxlength="190" value="<?= admin_e($shopSettings['contact_email'] ?? 'support@lavadera.com') ?>" required></label>
-                        <label>Operating hours<input class="form-control" name="operating_hours" maxlength="255" value="<?= admin_e($shopSettings['operating_hours'] ?? 'Mon - Sun: 8:00 AM - 8:00 PM') ?>" required></label>
-                        <label>Payment methods<input class="form-control" name="payment_methods" maxlength="255" value="<?= admin_e($shopSettings['payment_methods'] ?? 'Cash, GCash') ?>" required></label>
-                    </div>
-                    <button class="settings-save-button" type="submit">Save Shop Settings</button>
                 </form>
             </section>
         <?php endif ?>
@@ -104,12 +92,6 @@
                             <td><span class="customer-status <?= $custActive ? 'is-active' : 'is-inactive' ?>"><i></i><?= $custActive ? 'Active' : 'Inactive' ?></span></td>
                             <td>
                                 <div class="service-actions">
-                                    <button class="service-action edit-customer" type="button"
-                                        data-id="<?= (int)$customer['user_id'] ?>"
-                                        data-name="<?= admin_e($customer['full_name']) ?>"
-                                        data-email="<?= admin_e($customer['email']) ?>"
-                                        data-phone="<?= admin_e($customer['phone'] ?? '') ?>"
-                                        data-active="<?= $custActive ? '1' : '0' ?>">✎ Edit</button>
                                     <form method="post" action="<?= admin_url('customers/delete') ?>" onsubmit="return confirm('Delete this customer account? If they have order history, it will be deactivated instead.')">
                                         <?= admin_csrf() ?>
                                         <input type="hidden" name="user_id" value="<?= (int)$customer['user_id'] ?>">
@@ -185,38 +167,11 @@
             <?php $maxSales=max(1,...array_map('floatval',$salesValues ?? [0])); ?>
             <section class="report-panels mb-4"><article class="admin-card popular-services-card"><h2><span>◇</span> Most Popular Services</h2><?php if (empty($popularServices)): ?><p class="report-empty">No service data available for this period.</p><?php else: ?><ul class="popular-service-list"><?php foreach ($popularServices as $service): ?><li><span><?= admin_e($service['service_name'] ?? 'Service') ?></span><strong><?= number_format((int)$service['orders']) ?> orders</strong></li><?php endforeach ?></ul><?php endif ?></article><article class="admin-card report-chart-card"><header class="table-card-heading"><h2><span>▮</span> Sales Trend Overview</h2><span class="report-period-pill"><?= admin_e(strtoupper($salesPeriod ?? 'monthly')) ?> REPORT</span></header><div class="report-chart" role="img" aria-label="Sales trend overview"><?php foreach (($salesValues ?? []) as $i=>$value): ?><div class="report-chart-column"><span class="report-bar-value">₱<?= number_format((float)$value,0) ?></span><div class="report-bar-track"><i style="height:<?= max(2,(float)$value/$maxSales*100) ?>%"></i></div><span class="report-bar-label"><?= admin_e($salesLabels[$i] ?? '') ?></span></div><?php endforeach ?></div></article></section>
             <section class="admin-card table-card report-breakdown"><div class="table-card-heading"><h2><?= admin_e(ucfirst($salesPeriod ?? 'monthly')) ?> Sales Breakdown</h2></div><div class="table-responsive"><table class="table admin-table mb-0"><thead><tr><th>Time Period / Date</th><th>Completed Orders</th><th>Sales Total</th></tr></thead><tbody><?php foreach (($reportLabels ?? []) as $i=>$label): ?><tr><td><?= admin_e($label) ?></td><td><?= number_format((int)($reportRows[$i]['orders'] ?? 0)) ?></td><td>₱<?= number_format((float)($reportRows[$i]['sales'] ?? 0),2) ?></td></tr><?php endforeach ?></tbody></table></div></section>
-        <?php elseif (isset($total)): ?>
-            <div class="summary-grid mb-4"><article class="summary-card"><span class="summary-label">Total orders</span><strong><?= number_format((int)$total) ?></strong></article><article class="summary-card"><span class="summary-label">Pending</span><strong><?= number_format((int)$pending) ?></strong></article><article class="summary-card"><span class="summary-label">Revenue</span><strong>₱<?= number_format((float)$revenue,2) ?></strong></article></div>
-        <?php endif ?>
-        <?php if ($section === 'services' && isset($rows)): ?>
-            <?php if ($message=session()->getFlashdata('message')): ?><div class="alert alert-info admin-alert" role="status"><?= admin_e($message) ?></div><?php endif ?>
-            <section class="admin-card table-card services-table-card"><div class="table-responsive"><table class="table admin-table services-table mb-0">
-                <thead><tr><th>Service Name</th><th>Description</th><th>Price</th><th>Pricing Unit</th><th>Est. Time</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                <?php if ($rows === []): ?><tr><td colspan="7" class="empty-row">No services have been added yet.</td></tr><?php endif ?>
-                <?php foreach ($rows as $service): $active=(int)$service['is_active']===1; $unit=['per_kg'=>'Per Kg','per_5kg'=>'Per 5kg','per_7kg'=>'Per 7kg'][$service['pricing_unit']] ?? admin_e($service['pricing_unit']); ?>
-                    <tr><td><div class="service-name-cell"><span class="service-icon" aria-hidden="true">♧</span><strong><?= admin_e($service['service_name']) ?></strong></div></td><td><?= admin_e($service['description'] ?? '') ?></td><td class="service-price">₱<?= number_format((float)$service['price'],2) ?></td><td><span class="pricing-unit-pill"><?= admin_e($unit) ?></span></td><td><?= !empty($service['estimated_time_minutes']) ? (int)$service['estimated_time_minutes'] . ' min' : '—' ?></td><td><span class="customer-status <?= $active?'is-active':'is-inactive' ?>"><i></i><?= $active?'Active':'Inactive' ?></span></td><td><div class="service-actions">
-                        <button class="service-action edit-service" type="button" data-id="<?= (int)$service['service_id'] ?>" data-name="<?= admin_e($service['service_name']) ?>" data-category="<?= admin_e($service['laundry_category'] ?? '') ?>" data-description="<?= admin_e($service['description'] ?? '') ?>" data-price="<?= admin_e((string)$service['price']) ?>" data-unit="<?= admin_e($service['pricing_unit']) ?>" data-active="<?= $active?'1':'0' ?>" data-estimated="<?= admin_e((string)($service['estimated_time_minutes'] ?? '')) ?>" aria-label="Edit <?= admin_e($service['service_name']) ?>">✎ Edit</button>
-                        <form method="post" action="<?= admin_url('services/delete') ?>" onsubmit="return confirm('Delete this service? If it has order history, it will be disabled instead.')"><?= admin_csrf() ?><input type="hidden" name="service_id" value="<?= (int)$service['service_id'] ?>"><button class="service-action delete-service" type="submit" aria-label="Delete <?= admin_e($service['service_name']) ?>" title="Delete service"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg><span>Delete</span></button></form>
-                    </div></td></tr>
-                <?php endforeach ?>
-                </tbody></table></div></section>
-            <dialog class="customer-edit-dialog service-edit-dialog" id="serviceDialog"><form method="post" action="<?= admin_url('services/save') ?>" class="customer-edit-form"><?= admin_csrf() ?><input type="hidden" name="service_id" id="serviceId"><div class="customer-dialog-heading"><div><p class="eyebrow">SERVICE CATALOG</p><h2 id="serviceDialogTitle">Add New Service</h2></div><button class="dialog-close" type="button" id="closeServiceDialog" aria-label="Close">×</button></div>
-                <label>Service name<input class="form-control" name="service_name" id="serviceName" maxlength="150" required></label><label>Description<input class="form-control" name="description" id="serviceDescription"></label>
-                <label>Category<select class="form-select" name="laundry_category" id="serviceCategory"><option value="">No category</option><option value="clothes_pillowcases">Clothes &amp; pillowcases</option><option value="blankets_comforters_bedcovers">Blankets &amp; bed covers</option></select></label>
-                <div class="service-form-row"><label>Price<input class="form-control" type="number" name="price" id="servicePrice" min="0" step="0.01" required></label><label>Pricing unit<select class="form-select" name="pricing_unit" id="serviceUnit"><option value="per_kg">Per Kg</option><option value="per_5kg">Per 5kg</option><option value="per_7kg">Per 7kg</option></select></label></div>
-                <label>Estimated time (minutes)<input class="form-control" type="number" name="estimated_time_minutes" id="serviceEstimated" min="1" max="600" placeholder="Optional"></label><label class="service-active-check"><input type="checkbox" name="is_active" id="serviceActive" value="1" checked> Active and available to customers</label><div class="customer-dialog-actions"><button class="customer-action" type="button" id="cancelServiceEdit">Cancel</button><button class="customer-action edit-customer" type="submit">Save service</button></div>
-            </form></dialog>
-            <section class="addon-section-toolbar" aria-label="Add-on management"><div class="addon-toolbar-copy"><p class="eyebrow">OPTIONAL EXTRAS</p><h2>Service Add-ons</h2><p>Manage optional charges available during booking.</p></div><button class="add-service-button" type="button" id="addAddonButton"><span aria-hidden="true">＋</span> Add Add-on</button></section>
-            <section class="admin-card table-card services-table-card addon-table-card"><div class="table-responsive"><table class="table admin-table services-table mb-0"><thead><tr><th>Add-on</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-                <?php if (empty($addons)): ?><tr><td colspan="4" class="empty-row">No add-ons have been added yet.</td></tr><?php endif ?>
-                <?php foreach (($addons ?? []) as $addon): $addonActive=(int)$addon['is_active']===1; ?><tr><td><strong><?= admin_e($addon['addon_name']) ?></strong></td><td class="service-price">₱<?= number_format((float)$addon['price'],2) ?></td><td><span class="customer-status <?= $addonActive?'is-active':'is-inactive' ?>"><i></i><?= $addonActive?'Active':'Inactive' ?></span></td><td><div class="service-actions"><button class="service-action edit-addon" type="button" data-id="<?= (int)$addon['addon_id'] ?>" data-name="<?= admin_e($addon['addon_name']) ?>" data-price="<?= admin_e((string)$addon['price']) ?>" data-active="<?= $addonActive?'1':'0' ?>"><span aria-hidden="true">✎</span> Edit</button><form method="post" action="<?= admin_url('addons/delete') ?>" onsubmit="return confirm('Delete this add-on?')"><?= admin_csrf() ?><input type="hidden" name="addon_id" value="<?= (int)$addon['addon_id'] ?>"><button class="service-action delete-service" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg><span>Delete</span></button></form></div></td></tr><?php endforeach ?>
-            </tbody></table></div></section>
-            <dialog class="customer-edit-dialog service-edit-dialog" id="addonDialog"><form method="post" action="<?= admin_url('addons/save') ?>" class="customer-edit-form"><?= admin_csrf() ?><input type="hidden" name="addon_id" id="addonId"><div class="customer-dialog-heading"><div><p class="eyebrow">SERVICE CATALOG</p><h2 id="addonDialogTitle">Add Add-on</h2></div><button class="dialog-close" type="button" id="closeAddonDialog" aria-label="Close">×</button></div><label>Add-on name<input class="form-control" id="addonName" name="addon_name" maxlength="100" required></label><label>Price<input class="form-control" id="addonPrice" type="number" name="price" min="0" step="0.01" required></label><label class="service-active-check"><input type="checkbox" id="addonActive" name="is_active" value="1" checked> Active and available to customers</label><div class="customer-dialog-actions"><button class="customer-action" type="button" id="cancelAddonDialog">Cancel</button><button class="customer-action edit-customer" id="saveAddonButton" type="submit">Save add-on</button></div></form></dialog>
         <?php elseif ($section==='orders' && isset($orders)): ?>
             <?php if ($message=session()->getFlashdata('message')): ?><div class="alert alert-info alert-dismissible fade show admin-alert" role="status"><?=admin_e($message)?><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button></div><?php endif ?>
             <section class="admin-card table-card"><div class="table-card-heading"><div><h2>Laundry Bookings &amp; Tracking</h2><p class="page-subtitle mb-0">Weigh each arrival, confirm its price, then move it through the service stages.</p></div></div>
-                <div class="table-responsive"><table class="table admin-table align-middle mb-0 admin-order-workflow-table"><thead><tr><th>Booking</th><th>Status</th><th>Service &amp; add-ons</th><th>Pickup / delivery</th><th>Machines / queue</th><th>Weight (kg)</th><th>Price update</th><th>Processing stage</th></tr></thead><tbody>
-                    <?php if($orders===[]): ?><tr><td colspan="8" class="empty-row">No customer bookings yet.</td></tr><?php endif ?>
+                <div class="table-responsive"><table class="table admin-table align-middle mb-0 admin-order-workflow-table"><thead><tr><th>Booking</th><th>Status</th><th>Service &amp; add-ons</th><th>Pickup / delivery</th><th>Machines / queue</th><th>Weight (kg)</th><th>Price update</th><th>Processing stage</th><th>Customer rating</th></tr></thead><tbody>
+                    <?php if($orders===[]): ?><tr><td colspan="9" class="empty-row">No customer bookings yet.</td></tr><?php endif ?>
                     <?php foreach($orders as $row):
                         $orderId=(int)$row['order_id'];
                         $current=(string)$row['order_status'];
@@ -299,6 +254,7 @@
                                 <span class="d-block"><?=admin_e($row['delivery_method'] ?? 'Pickup')?></span>
                                 <small class="d-block"><?=admin_e($row['payment_method'] ?? 'Cash')?></small>
                                 <?php if (($row['delivery_method'] ?? '') === 'Delivery' && !empty($row['delivery_address'])): ?><small class="d-block text-muted"><?=admin_e($row['delivery_address'])?></small><?php endif ?>
+                                <?php if (!empty($row['customer_request'])): ?><small class="d-block text-muted"><i class="bi bi-chat-left-text" aria-hidden="true"></i> Customer note: <?=admin_e($row['customer_request'])?></small><?php endif ?>
                             </td>
                             <td class="text-nowrap">
                                 <?php if (!empty($row['washer_name'])): ?><small class="d-block">Washer: <?=admin_e($row['washer_name'])?></small><?php endif ?>
@@ -345,6 +301,15 @@
                                                 <input type="hidden" name="order_status" value="<?=admin_e($nextStage)?>">
                                                 <button type="submit" class="btn btn-sm btn-success text-nowrap"><?=admin_e($nextButtonLabel)?></button>
                                             </form>
+                                        <?php elseif ($current === 'Pending' && $canConfirmWeight): ?>
+                                            <form method="post" action="<?=admin_url('orders/workflow')?>" class="weight-confirm-form">
+                                                <?=admin_csrf()?>
+                                                <input type="hidden" name="order_id" value="<?=$orderId?>">
+                                                <input type="hidden" name="workflow_action" value="confirm-weight">
+                                                <label class="small">Weight:</label>
+                                                <input type="number" name="weight_load" step="0.01" min="0.01" max="1000" class="form-control form-control-sm order-weight-input" style="width: 70px;" value="<?=admin_e((string)($row['weight_load'] ?? ''))?>" placeholder="kg" required>
+                                                <button type="submit" class="btn btn-sm btn-primary text-nowrap">Confirm</button>
+                                            </form>
                                         <?php elseif ($current === 'Pending'): ?>
                                             <small class="text-muted me-1">Confirm weight first</small>
                                         <?php endif ?>
@@ -359,6 +324,16 @@
                                             </form>
                                         <?php endif ?>
                                     </div>
+                                <?php endif ?>
+                            </td>
+                            <td class="text-nowrap">
+                                <?php if ((int)($row['feedback_rating'] ?? 0) > 0): ?>
+                                    <span class="status-pill rating-pill">
+                                        <span class="stars"><?=str_repeat('★',(int)$row['feedback_rating']).str_repeat('☆',5-(int)$row['feedback_rating'])?></span>
+                                        <?php if($row['feedback_comment'] && $row['feedback_comment'] !== '0'): ?><span class="comment"><?=admin_e($row['feedback_comment'])?></span><?php endif ?>
+                                    </span>
+                                <?php else: ?>
+                                    <span class="text-muted">Not rated</span>
                                 <?php endif ?>
                             </td>
                         </tr>
@@ -411,8 +386,7 @@
                             return;
                         }
 
-                        const baseUnits = divisor > 1 ? Math.ceil(kg / divisor) : kg;
-                        const serviceSubtotal = Math.round(baseUnits * unitPrice * 100) / 100;
+                        const serviceSubtotal = Math.round(kg * unitPrice * 100) / 100;
                         const total = Math.round((serviceSubtotal + addonTotal) * 100) / 100;
 
                         amountEl.className = 'fw-semibold order-price-amount';
@@ -434,4 +408,30 @@
             });
             </script>
         <?php endif ?>
+        <?php if ($section === 'services' && isset($rows)): ?>
+            <?php if ($message=session()->getFlashdata('message')): ?><div class="alert alert-info admin-alert" role="status"><?= admin_e($message) ?></div><?php endif ?>
+            <section class="admin-card table-card services-table-card"><div class="table-responsive"><table class="table admin-table services-table mb-0">
+                <thead><tr><th>Service Name</th><th>Description</th><th>Price</th><th>Pricing Unit</th><th>Est. Time</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                <?php if ($rows === []): ?><tr><td colspan="7" class="empty-row">No services have been added yet.</td></tr><?php endif ?>
+                <?php foreach ($rows as $service): $active=(int)$service['is_active']===1; $unit=['per_kg'=>'Per Kg','per_5kg'=>'Per 5kg','per_7kg'=>'Per 7kg'][$service['pricing_unit']] ?? admin_e($service['pricing_unit']); ?>
+                    <tr><td><div class="service-name-cell"><span class="service-icon" aria-hidden="true">♧</span><strong><?= admin_e($service['service_name']) ?></strong></div></td><td><?= admin_e($service['description'] ?? '') ?></td><td class="service-price">₱<?= number_format((float)$service['price'],2) ?></td><td><span class="pricing-unit-pill"><?= admin_e($unit) ?></span></td><td><?= !empty($service['estimated_time_minutes']) ? (int)$service['estimated_time_minutes'] . ' min' : '—' ?></td><td><span class="customer-status <?= $active?'is-active':'is-inactive' ?>"><i></i><?= $active?'Active':'Inactive' ?></span></td><td><div class="service-actions">
+                        <button class="service-action edit-service" type="button" data-id="<?= (int)$service['service_id'] ?>" data-name="<?= admin_e($service['service_name']) ?>" data-category="<?= admin_e($service['laundry_category'] ?? '') ?>" data-description="<?= admin_e($service['description'] ?? '') ?>" data-price="<?= admin_e((string)$service['price']) ?>" data-unit="<?= admin_e($service['pricing_unit']) ?>" data-active="<?= $active?'1':'0' ?>" data-estimated="<?= admin_e((string)($service['estimated_time_minutes'] ?? '')) ?>" aria-label="Edit <?= admin_e($service['service_name']) ?>">✎ Edit</button>
+                        <form method="post" action="<?= admin_url('services/delete') ?>" onsubmit="return confirm('Delete this service? If it has order history, it will be disabled instead.')"><?= admin_csrf() ?><input type="hidden" name="service_id" value="<?= (int)$service['service_id'] ?>"><button class="service-action delete-service" type="submit" aria-label="Delete <?= admin_e($service['service_name']) ?>" title="Delete service"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg><span>Delete</span></button></form>
+                    </div></td></tr>
+                <?php endforeach ?>
+                </tbody></table></div></section>
+            <dialog class="customer-edit-dialog service-edit-dialog" id="serviceDialog"><form method="post" action="<?= admin_url('services/save') ?>" class="customer-edit-form"><?= admin_csrf() ?><input type="hidden" name="service_id" id="serviceId"><div class="customer-dialog-heading"><div><p class="eyebrow">SERVICE CATALOG</p><h2 id="serviceDialogTitle">Add New Service</h2></div><button class="dialog-close" type="button" id="closeServiceDialog" aria-label="Close">×</button></div>
+                <label>Service name<input class="form-control" name="service_name" id="serviceName" maxlength="150" required></label><label>Description<input class="form-control" name="description" id="serviceDescription"></label>
+                <label>Category<select class="form-select" name="laundry_category" id="serviceCategory"><option value="">No category</option><option value="clothes_pillowcases">Clothes &amp; pillowcases</option><option value="blankets_comforters_bedcovers">Blankets &amp; bed covers</option></select></label>
+                <div class="service-form-row"><label>Price<input class="form-control" type="number" name="price" id="servicePrice" min="0" step="0.01" required></label><label>Pricing unit<select class="form-select" name="pricing_unit" id="serviceUnit"><option value="per_kg">Per Kg</option><option value="per_5kg">Per 5kg</option><option value="per_7kg">Per 7kg</option></select></label></div>
+                <label>Estimated time (minutes)<input class="form-control" type="number" name="estimated_time_minutes" id="serviceEstimated" min="1" max="600" placeholder="Optional"></label><label class="service-active-check"><input type="checkbox" name="is_active" id="serviceActive" value="1" checked> Active and available to customers</label><div class="customer-dialog-actions"><button class="customer-action" type="button" id="cancelServiceEdit">Cancel</button><button class="customer-action edit-customer" type="submit">Save service</button></div>
+            </form></dialog>
+            <section class="addon-section-toolbar" aria-label="Add-on management"><div class="addon-toolbar-copy"><p class="eyebrow">OPTIONAL EXTRAS</p><h2>Service Add-ons</h2><p>Manage optional charges available during booking.</p></div><button class="add-service-button" type="button" id="addAddonButton"><span aria-hidden="true">＋</span> Add Add-on</button></section>
+            <section class="admin-card table-card services-table-card addon-table-card"><div class="table-responsive"><table class="table admin-table services-table mb-0"><thead><tr><th>Add-on</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+                <?php if (empty($addons)): ?><tr><td colspan="4" class="empty-row">No add-ons have been added yet.</td></tr><?php endif ?>
+                <?php foreach (($addons ?? []) as $addon): $addonActive=(int)$addon['is_active']===1; ?><tr><td><strong><?= admin_e($addon['addon_name']) ?></strong></td><td class="service-price">₱<?= number_format((float)$addon['price'],2) ?></td><td><span class="customer-status <?= $addonActive?'is-active':'is-inactive' ?>"><i></i><?= $addonActive?'Active':'Inactive' ?></span></td><td><div class="service-actions"><button class="service-action edit-addon" type="button" data-id="<?= (int)$addon['addon_id'] ?>" data-name="<?= admin_e($addon['addon_name']) ?>" data-price="<?= admin_e((string)$addon['price']) ?>" data-active="<?= $addonActive?'1':'0' ?>"><span aria-hidden="true">✎</span> Edit</button><form method="post" action="<?= admin_url('addons/delete') ?>" onsubmit="return confirm('Delete this add-on?')"><?= admin_csrf() ?><input type="hidden" name="addon_id" value="<?= (int)$addon['addon_id'] ?>"><button class="service-action delete-service" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg><span>Delete</span></button></form></div></td></tr><?php endforeach ?>
+            </tbody></table></div></section>
+            <dialog class="customer-edit-dialog service-edit-dialog" id="addonDialog"><form method="post" action="<?= admin_url('addons/save') ?>" class="customer-edit-form"><?= admin_csrf() ?><input type="hidden" name="addon_id" id="addonId"><div class="customer-dialog-heading"><div><p class="eyebrow">SERVICE CATALOG</p><h2 id="addonDialogTitle">Add Add-on</h2></div><button class="dialog-close" type="button" id="closeAddonDialog" aria-label="Close">×</button></div><label>Add-on name<input class="form-control" id="addonName" name="addon_name" maxlength="100" required></label><label>Price<input class="form-control" id="addonPrice" type="number" name="price" min="0" step="0.01" required></label><label class="service-active-check"><input type="checkbox" id="addonActive" name="is_active" value="1" checked> Active and available to customers</label><div class="customer-dialog-actions"><button class="customer-action" type="button" id="cancelAddonDialog">Cancel</button><button class="customer-action edit-customer" id="saveAddonButton" type="submit">Save add-on</button></div></form></dialog>
+        <?php endif ?>
+    </main>
 </main>

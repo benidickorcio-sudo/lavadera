@@ -130,6 +130,9 @@ body.admin-page a { color: inherit; }
 .status-pill.is-completed { border-color: #b8dfc5; background: #e7f7ed; color: #237044; }
 .status-pill.is-cancelled { border-color: #efc2c5; background: #fff0f0; color: #a3343a; }
 .status-pill.is-unknown { border-color: var(--line); background: var(--surface); color: var(--muted); }
+.rating-pill { display: inline-flex; flex-direction: column; gap: 2px; color: #f5b301; font-size: .9rem; line-height: 1; white-space: normal; }
+.rating-pill .stars { white-space: nowrap; }
+.rating-pill .comment { font-size: .75rem; color: var(--muted); white-space: normal; word-break: break-word; max-width: 200px; display: block; }
 .empty-row { padding: 48px 16px !important; color: var(--muted) !important; text-align: center; }
 .orders-empty-cell { padding: 0 !important; }
 .orders-empty-state { display: flex; min-height: 290px; flex-direction: column; align-items: center; justify-content: center; gap: 9px; color: var(--muted); text-align: center; }
@@ -141,6 +144,9 @@ body.admin-page a { color: inherit; }
 .order-action-form { display: flex; min-width: 220px; align-items: center; gap: 8px; }
 .order-action-form .form-select { min-width: 140px; }
 .order-save-button { min-height: 36px; padding: 0 11px; border: 1px solid var(--accent); border-radius: 9px; background: var(--surface-raised); box-shadow: var(--raised-small); color: var(--accent); font-size: .82rem; font-weight: 750; }
+.weight-confirm-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.weight-confirm-form .form-control-sm { min-height: 34px; }
+.weight-confirm-form label { font-size: .75rem; color: var(--muted); margin-bottom: 0; }
 .order-save-button:hover { background: var(--accent-soft); }
 .empty-card { padding: 52px 24px; text-align: center; }
 .empty-card h2 { margin: 12px 0 5px; color: var(--ink); font-size: 1.25rem; font-weight: 750; }

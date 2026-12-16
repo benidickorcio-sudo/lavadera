@@ -2,7 +2,7 @@
 require_once __DIR__.'/../includes/auth.php';client_require_customer();
 $activePage='orders';$orders=[];$queryError=false;$machines=[];
 try{$machines=client_db()->query('SELECT machine_id,machine_name,machine_type,status,picture FROM washing_machines ORDER BY machine_id')->fetch_all(MYSQLI_ASSOC);}catch(Throwable $e){error_log('Machine list failed: '.$e->getMessage());}
-try{$id=(int)$_SESSION['user_id'];$s=client_db()->prepare("SELECT o.*,s.service_name,COALESCE(oa.addon_names,'') addon_names,wm.machine_name washer_name,dm.machine_name dryer_name FROM laundry_orders o JOIN services s ON s.service_id=o.service_id LEFT JOIN (SELECT order_id,GROUP_CONCAT(addon_name ORDER BY addon_name SEPARATOR ', ') addon_names FROM laundry_order_addons GROUP BY order_id) oa ON oa.order_id=o.order_id LEFT JOIN washing_machines wm ON wm.machine_id=o.washer_machine_id LEFT JOIN washing_machines dm ON dm.machine_id=o.dryer_machine_id WHERE o.user_id=? ORDER BY o.created_at DESC,o.order_id DESC");$s->bind_param('i',$id);$s->execute();$orders=$s->get_result()->fetch_all(MYSQLI_ASSOC);}catch(Throwable $e){error_log('Order history failed: '.$e->getMessage());$queryError=true;}
+try{$id=(int)$_SESSION['user_id'];$s=client_db()->prepare("SELECT o.*,s.service_name,COALESCE(oa.addon_names,'') addon_names,wm.machine_name washer_name,dm.machine_name dryer_name,COALESCE(sr.rating,0) feedback_rating,sr.review_text feedback_comment FROM laundry_orders o JOIN services s ON s.service_id=o.service_id LEFT JOIN (SELECT order_id,GROUP_CONCAT(addon_name ORDER BY addon_name SEPARATOR ', ') addon_names FROM laundry_order_addons GROUP BY order_id) oa ON oa.order_id=o.order_id LEFT JOIN washing_machines wm ON wm.machine_id=o.washer_machine_id LEFT JOIN washing_machines dm ON dm.machine_id=o.dryer_machine_id LEFT JOIN service_ratings sr ON sr.order_id=o.order_id WHERE o.user_id=? ORDER BY o.created_at DESC,o.order_id DESC");$s->bind_param('i',$id);$s->execute();$orders=$s->get_result()->fetch_all(MYSQLI_ASSOC);}catch(Throwable $e){error_log('Order history failed: '.$e->getMessage());$queryError=true;}
 ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f8fb"><title>My orders | Lavadera</title><link rel="stylesheet" href="<?=base_url('assets/css/bootstrap.css')?>"><link rel="stylesheet" href="<?=base_url('assets/css/global.css')?>"><link rel="stylesheet" href="<?=base_url('assets/css/index.css')?>"><link rel="stylesheet" href="<?=base_url('assets/css/account.css')?>"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css"></head>
 <body class="account-page customer-app home-page landing-page">
@@ -25,7 +25,36 @@ try{$id=(int)$_SESSION['user_id'];$s=client_db()->prepare("SELECT o.*,s.service_
                         </div>
                         <?php if($status!=='Cancelled'): ?><ol class="customer-order-progress" aria-label="Order progress"><?php foreach($steps as $index=>$step): ?><li class="<?=$currentIndex>=0&&$index<=$currentIndex?'is-done':''?> <?=$index===$currentIndex?'is-current':''?>"><span><?= $index+1 ?></span><small><?=client_e($step)?></small></li><?php endforeach ?></ol><?php else: ?><p class="customer-order-cancelled-note">This booking was cancelled.</p><?php endif ?>
                     </div>
-                    <div class="customer-order-total"><span><?=$order['total_price']===null?'Amount due after weighing':'Confirmed amount'?></span><strong><?=$order['total_price']===null?'Onsite':('₱'.number_format((float)$order['total_price'],2))?></strong><small>Payment is settled onsite.</small><?php if($status==='Pending'): ?><button type="button" class="btn btn-outline-danger btn-sm order-cancel-button" data-order-id="<?=(int)$order['order_id']?>" data-tracking="<?=client_e($order['tracking_no'],'attr')?>">Cancel booking</button><?php endif ?></div>
+                    </div>
+                    <?php if($status==='Completed'): ?>
+                    <div class="customer-order-feedback">
+                        <div class="feedback-card">
+                            <?php if((int)$order['feedback_rating']>0): ?>
+                                <div class="feedback-existing">
+                                    <span class="feedback-stars"><?=str_repeat('★',(int)$order['feedback_rating']).str_repeat('☆',5-(int)$order['feedback_rating'])?></span>
+                                    <?php if(!empty($order['feedback_comment'])): ?><p class="feedback-comment"><?=client_e($order['feedback_comment'])?></p><?php endif ?>
+                                    <span class="feedback-submitted-badge"><i class="bi bi-check-circle" aria-hidden="true"></i> Rating submitted</span>
+                                </div>
+                            <?php else: ?>
+                                <form class="feedback-form" data-order-id="<?= (int)$order['order_id'] ?>" data-tracking="<?=client_e($order['tracking_no'],'attr')?>">
+                                    <div class="feedback-heading"><i class="bi bi-chat-left-text" aria-hidden="true"></i> How was your experience with order <strong><?=client_e($order['tracking_no'])?></strong>?</div>
+                                    <div class="feedback-stars-input" role="radiogroup" aria-label="Rating">
+                                        <input type="radio" name="rating" value="5" id="rating5-<?=(int)$order['order_id']?>" required><label for="rating5-<?=(int)$order['order_id']?>" aria-label="5 stars">★</label>
+                                        <input type="radio" name="rating" value="4" id="rating4-<?=(int)$order['order_id']?>" required><label for="rating4-<?=(int)$order['order_id']?>" aria-label="4 stars">★</label>
+                                        <input type="radio" name="rating" value="3" id="rating3-<?=(int)$order['order_id']?>" required><label for="rating3-<?=(int)$order['order_id']?>" aria-label="3 stars">★</label>
+                                        <input type="radio" name="rating" value="2" id="rating2-<?=(int)$order['order_id']?>" required><label for="rating2-<?=(int)$order['order_id']?>" aria-label="2 stars">★</label>
+                                        <input type="radio" name="rating" value="1" id="rating1-<?=(int)$order['order_id']?>" required><label for="rating1-<?=(int)$order['order_id']?>" aria-label="1 star">★</label>
+                                    </div>
+                                    <label class="form-label">Comments (optional)</label>
+                                    <textarea class="form-control" name="review_text" maxlength="300" rows="3" placeholder="Tell us about your experience..."></textarea>
+                                    <input type="hidden" name="csrf_token" value="<?=client_e($_SESSION['csrf_token'])?>">
+                                    <button type="submit" class="submit-feedback">Submit feedback</button>
+                                    <p class="feedback-result mt-2"></p>
+                                </form>
+                            <?php endif ?>
+                        </div>
+                    </div>
+                    <?php endif ?>
                 </article>
             <?php endforeach ?>
         </div><?php endif ?>

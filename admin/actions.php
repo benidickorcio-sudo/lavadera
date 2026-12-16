@@ -41,6 +41,7 @@ $redirect = 'dashboard';
 
 try {
     if ($action === 'order-workflow') {
+        $redirect = 'orders';
         $id = (int) ($_POST['order_id'] ?? 0);
         $workflow = (string) ($_POST['workflow_action'] ?? '');
 
@@ -129,6 +130,7 @@ try {
                 }
 
                 $waitForDryer = $current === 'Washing' && $next === 'Drying' && empty($order['dryer_machine_id']);
+                $allInOne = !empty($order['washer_machine_id']) && (int)$order['washer_machine_id'] === (int)($order['dryer_machine_id'] ?? 0);
                 $requiredAssignment = match ($next) {
                     'Washing' => 'washer_machine_id',
                     'Drying' => 'dryer_machine_id',
@@ -139,7 +141,7 @@ try {
                     throw new DomainException('The required machine is not available yet. Set an available machine in Machine Management, then try again.');
                 }
 
-                $releaseWasher = $waitForDryer || in_array($next, ['Drying', 'Folding', 'Ready for Pickup', 'Ready for Delivery', 'Completed', 'Cancelled'], true);
+                $releaseWasher = !$allInOne && ($waitForDryer || in_array($next, ['Drying', 'Folding', 'Ready for Pickup', 'Ready for Delivery', 'Completed', 'Cancelled'], true));
                 $releaseDryer = in_array($next, ['Folding', 'Ready for Pickup', 'Ready for Delivery', 'Completed', 'Cancelled'], true);
                 $freed = false;
 
@@ -218,8 +220,6 @@ try {
                 throw $e;
             }
         }
-
-        $redirect = 'orders';
     } elseif ($action === 'service-save') {
         $column = $db->query("SHOW COLUMNS FROM services LIKE 'estimated_time_minutes'");
         if ($column->num_rows === 0) {
@@ -315,7 +315,7 @@ try {
         $redirect = 'machines';
     } elseif ($action === 'machine-save') {
         $n = trim((string) ($_POST['machine_name'] ?? ''));
-        $t = in_array($_POST['machine_type'] ?? '', ['Washer', 'Dryer'], true) ? $_POST['machine_type'] : 'Washer';
+        $t = in_array($_POST['machine_type'] ?? '', ['Washer', 'Dryer', 'Washer-Dryer'], true) ? $_POST['machine_type'] : 'Washer';
         $v = in_array($_POST['status'] ?? '', ['Available', 'Maintenance'], true) ? $_POST['status'] : 'Available';
 
         if ($n !== '') {
